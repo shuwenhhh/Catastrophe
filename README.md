@@ -1,114 +1,108 @@
-# Catastrophe
+# CATASTROPHE! · Cat Chaos
 
-![Catastrophe game cover](Documentation/Images/catastrophe-game-cover.png)
+**Tiny paws. Big trouble.**
 
-Catastrophe is a Unity prototype about a tiny tuxedo kitten making a very large
-mess in a warm living room. The goal is to complete four mischief targets by
-pushing valuable objects, building chaos, and hiding before the owner catches
-you.
+![A tuxedo kitten preparing to push a blue mug off a table](Documentation/Media/cover.jpg)
 
-## Current gameplay
+A cozy, mischievous Unity game starring a curious black-and-white kitten. Explore a living room, discover valuable objects, and knock them down while keeping out of your owner's sight.
 
-- Start from a main menu with controls, best score, and restart flow.
-- Explore a four-walled living room from a low-angle follow camera.
-- Move, jump, push objects, and hide when the owner alert starts.
-- Push small independent props such as mugs, tablets, books, plants, and lamps.
-- Complete four targets to show a receipt-style victory bill with itemized
-  damage, chaos score, grade, and saved high score.
-- Fail the hide timer to show a caught panel with retry and main-menu buttons.
-- Hear basic feedback sounds for paw pushes, footsteps, landings, thuds,
-  fragile breaks, owner alerts, and successful hiding.
-- Furniture and props remain separate GameObjects in the Unity Hierarchy so they
-  can be adjusted or replaced later.
+**[Website](https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/) · [Support](https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/support/) · [Privacy policy](https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/privacy/)**
 
-The current visual pass uses Tripo-generated furniture and props, warm wood,
-white walls, colored accent pieces, dusk lighting, and a smooth 2D tuxedo kitten
-sprite set that matches the reference sheets.
+> 我是一只独自在家的小猫。家里这么多宝贝，不如给主人一个“大惊喜”？寻找宝藏、偷偷捣蛋、躲过巡视——今天又是辛苦的一天呢。
+
+## Play a little, break a lot
+
+- **Find three treasures.** Each new run selects three valuable objects to discover and knock down.
+- **Explore vertically.** Jump onto chairs, tables, shelves, and the cat tree with a rigged 3D kitten.
+- **Make some mischief.** Push cups, books, plants, and valuables; watch the damage total grow.
+- **Stay out of trouble.** Destruction builds noise and attracts the owner. Find a hiding place when she comes to inspect.
+- **Finish your treasure hunt.** Complete all three objectives for victory. Being caught ends the run.
+- **Come back later.** Pause, resume a valid local save, and revisit completed runs in Game Records.
+
+The presentation combines a warm wooden living room, illustrated menus, soft colors, playful button motion, and cute audio feedback. Cat landings are silent; falling objects share a consistent drop sound.
+
+## A peek inside
+
+| Explore the living room | Find hidden valuables |
+| --- | --- |
+| ![Kitten exploring the table](Documentation/Media/living-room.jpg) | ![Kitten beside collectible objects on the shelf](Documentation/Media/treasure-hunt.jpg) |
+| **Watch for the owner** | **Celebrate a successful hunt** |
+| ![Owner inspection in progress](Documentation/Media/owner-inspection.jpg) | ![Treasure hunt victory screen](Documentation/Media/victory.jpg) |
+
+Screenshots show the October 2026 local game build. This documentation update does not synchronize every local gameplay change into the repository.
+
+## Promotional video · My Secret Day
+
+[![Play the promotional video](Documentation/Media/video-poster.jpg)](https://github.com/shuwenhhh/Catastrophe/raw/refs/heads/main/Documentation/Media/secret-day-preview.mp4)
+
+**[Watch or download the 43-second MP4](https://github.com/shuwenhhh/Catastrophe/raw/refs/heads/main/Documentation/Media/secret-day-preview.mp4)**
+
+A kitten's first-person story with Chinese narration, subtitles, music, treasure chimes, and an owner-inspection interlude. This is an animated edit of game artwork and screenshots, not a continuous gameplay recording or a fully animated character film. The repository includes a lightweight 960 × 540 preview.
+
+## Art and asset showcase
+
+| Gold watch | Ruby necklace | Diamond |
+| --- | --- | --- |
+| ![Gold watch asset preview](Documentation/Media/gold-watch.jpg) | ![Ruby necklace asset preview](Documentation/Media/ruby-necklace.jpg) | ![Diamond asset preview](Documentation/Media/diamond.jpg) |
+
+These images showcase authored/generated assets used in the project's visual development. Runtime content lives under `Assets/`; the compressed images above are documentation previews. See the [media inventory](Documentation/Media/README.md) for provenance and formats.
 
 ## Controls
 
-| Action | Input |
-| --- | --- |
-| Move | `WASD` or arrow keys |
-| Jump | `Space` |
-| Paw push / hide | `E` |
-| Pause | `Esc` |
-| Camera look | Hold and drag mouse or one-finger drag |
-| Camera distance | Mouse wheel or two-finger pinch |
+| Action | Touch | Keyboard / mouse |
+| --- | --- | --- |
+| Move | Left joystick | WASD / arrow keys |
+| Jump | Paw + up-arrow button | Space |
+| Push / hide | Orange context action button | E |
+| Pause / resume | Pause button and menu | Esc / menu |
+| Look around | Drag across the view | Hold and drag mouse |
+| Camera distance | Two-finger pinch | Mouse wheel |
 
-## Requirements
+## Open the Unity project
 
-- Unity `6000.6.3f1`
-- Universal Render Pipeline
-- Unity Input System
+Requirements: **Unity 6000.6.3f1**, Universal Render Pipeline, Input System, and **Git LFS**. Unity resolves the project packages from `Packages/manifest.json`.
 
-## Run the project
+For the current source without downloading all commit history:
 
-1. Clone the repository.
-2. Open this repository folder as a Unity project.
-3. Open `Assets/LivingRoom.unity`.
-4. Press Play.
+```sh
+git lfs install
+GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/shuwenhhh/Catastrophe.git
+cd Catastrophe
+git lfs pull
+```
 
-`Assets/LivingRoom.unity` is also the enabled scene in Build Settings.
+Then open this folder in Unity Hub, open `Assets/LivingRoom.unity`, and press Play. Let the LFS download finish before importing: LFS pointer files are not usable model assets.
 
-## Character and scene
+Only want the pictures and project overview? Read this page on GitHub, or use the [documentation-only download workflow](Documentation/ASSET_TRANSFER.md) to avoid downloading the Unity assets.
 
-- The playable kitten uses directional Idle, Walk, Jump, and Push sprite
-  animations built from the smooth tuxedo kitten sheets.
-- Camera yaw and pitch stay within dollhouse-friendly limits so the room shell
-  does not break visually.
-- The room has a continuous walkable floor, four walls, window dressing, framed
-  art, shelves, table props, sofa area, and warm/cool lighting balance.
-- Imported Tripo assets are converted into prefabs with URP-compatible
-  materials, colliders, and editable scene roots.
-- Valuable objects use small horizontal nudges, damped rigidbodies, and velocity
-  clamps so they slide or tip instead of flying away.
-
-## Editor tools
-
-Useful menu items are under `Catastrophe/` in the Unity editor:
-
-- `Setup Smooth Sprite Cat`
-- `Import All Tripo Models and Rebuild Room`
-- `Fix All Tripo Materials (Textures + URP)`
-- `Install LivingRoom Lighting`
-- `Run Validation Batch 10`
-- `Run Validation Batch 20`
-
-## Project structure
+## Project layout
 
 ```text
 Assets/
-  Art/                    Models, textures, animation sheets, and materials
-  Editor/                 Scene builders and validation tools
-  Models/Tripo/           Imported Tripo FBX assets, materials, and prefabs
-  Resources/              Runtime-loaded cat resources
-  Scripts/                Gameplay, camera, UI, scoring, audio, and scene logic
-  LivingRoom.unity        Main playable scene
-Validation/
-  Batches/                Ten executable validation batches
-  VideoAudit-2026-10-02/  Video audit notes and recent Unity logs
+  Art/                 Authored meshes, materials, and art
+  Editor/              Scene authoring and validation tools
+  Models/Tripo/        Imported model assets and prefabs
+  Resources/           Runtime-loaded character, UI, and audio
+  Scripts/             Movement, physics, treasure, UI, and sound logic
+  LivingRoom.unity     Main game scene
+Packages/              Unity package dependencies
+ProjectSettings/       Unity project configuration
+Documentation/Media/   Lightweight screenshots, art, and video preview
+Validation/Batches/    Existing editor validation scripts
 ```
 
-Large generated review frames and original Tripo source GLB duplicates are kept
-out of git so fresh clones do not have to download unused binary evidence.
+## Downloads and transfer size
 
-## Validation
+Use compressed JPG previews for browsing, Git LFS for large versioned game assets, and release attachments or hosting for future full-resolution media/build packages. The existing scoped LFS rules are preserved. Library caches, build archives, and local QA captures are not required to view the project.
 
-With Unity closed, run the complete regression suite from the repository root:
+See [faster downloads and asset transfer](Documentation/ASSET_TRANSFER.md) for commands and the distinction between a browsing checkout and a playable Unity checkout.
 
-```bash
-./Validation/Batches/run_all.sh
-```
+## Support and privacy
 
-Run one batch with:
+- Customer support: **[jessicayudok@gmail.com](mailto:jessicayudok@gmail.com)**
+- [Help and support](https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/support/)
+- [Privacy policy](https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/privacy/)
+- The described build is single-player, requires no account, and stores progress and records locally.
+- iPhone and iPad are the intended mobile platforms. This README does not claim App Store approval or provide an unverified store download link.
 
-```bash
-./Validation/Batches/run_batch.sh 04
-```
-
-The validation batches cover project configuration, the cat prefab and
-animation, movement and jumping, furniture scale and placement, materials,
-colliders, camera/bootstrap behavior, menus, audio hooks, Tripo imports, and
-full integration. The latest cat-sprite regression completed with
-`GAME_VALIDATION_BATCH_20_PASSED`.
+© 2026 Shuwen Wang. This repository does not grant a blanket license to redistribute its artwork, music, fonts, or third-party models. Preserve the applicable asset and font license notices.
