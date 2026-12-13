@@ -119,7 +119,8 @@ public sealed class PatrolLoopPlayValidation : MonoBehaviour
         yield return DropAndCheck(8f, 7, 2f);
         yield return DropAndCheck(30f, 11, 4f);
         yield return DropAndCheck(65f, 13, 6f);
-        Check(GameManager.I.DamageAmount == 3100L, "Damage amount sums existing prices: ¥3,100");
+        Check(GameManager.I.DamageAmount == GameManager.UsdValue(7) + GameManager.UsdValue(11) + GameManager.UsdValue(13),
+            "Damage amount sums reasonable USD item prices");
         Check(string.IsNullOrEmpty((string)typeof(GameBootstrap).GetField("toast", Private).GetValue(GameBootstrap.Instance)),
             "Destruction adds no narration, warning or money popup");
         yield return Capture("02-damage-shortens-clock");
@@ -161,7 +162,7 @@ public sealed class PatrolLoopPlayValidation : MonoBehaviour
             "Girl disappears and next cycle resets to 30 seconds");
         Check(visitEnd - visitStart >= 2.98f && visitEnd - visitStart < 3.15f,
             $"Visit lasts 3 game seconds, measured {visitEnd-visitStart:F3}s");
-        Check(duringVisit.CaptureSave().destroyed && GameManager.I.DamageAmount == money + 500 && visits == 1,
+        Check(duringVisit.CaptureSave().destroyed && GameManager.I.DamageAmount == money + GameManager.UsdValue(5) && visits == 1,
             "Destruction during visit still earns money but cannot shorten/restart visit");
         Check(!GameManager.I.IsFailed && flow.State == GameFlowUI.ScreenState.Playing,
             "Hidden cat has no caught/failure screen; play continues after visit");
@@ -226,7 +227,7 @@ public sealed class PatrolLoopPlayValidation : MonoBehaviour
         while (!value.CaptureSave().destroyed && Time.time < deadline) yield return null;
         float deduction = before - clock.SecondsRemaining;
         Check(value.CaptureSave().destroyed && Mathf.Abs(deduction-expectedPenalty)<.1f &&
-            GameManager.I.DamageAmount == money + points*100L,
+            GameManager.I.DamageAmount == money + GameManager.UsdValue(points),
             $"Actual gravity fall noise={noise}: penalty={deduction:F2}s, expected={expectedPenalty}s; money once");
         before = clock.SecondsRemaining; money = GameManager.I.DamageAmount;
         value.MarkDestroyed(); value.MarkDestroyed();

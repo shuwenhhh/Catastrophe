@@ -300,7 +300,7 @@ public static class GameValidationBatches
 
     private static void ValidateAudioFeedback()
     {
-        foreach (string method in new[] { "PlayItemThud", "PlayFragileBreak", "PlayPawPush", "PlayOwnerAlert", "PlayHideSuccess", "PlayFootstep", "PlayLanding" })
+        foreach (string method in new[] { "PlayItemThud", "PlayPawPush", "PlayOwnerAlert", "PlayHideSuccess", "PlayFootstep" })
             Require(typeof(AudioManager).GetMethod(method) != null, $"Audio event is missing: {method}.");
         Require(typeof(AudioManager).GetProperty("I") != null, "AudioManager singleton is missing.");
     }

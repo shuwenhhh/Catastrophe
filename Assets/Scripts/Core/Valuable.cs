@@ -28,19 +28,52 @@ public sealed class Valuable : MonoBehaviour
     private Vector3 nudgeDirection, nudgeStart;
     private float nudgeElapsed;
     private bool nudging;
+    private bool nudgeQueued;
+    private Vector3 queuedNudgeDirection;
     public bool IsDestroyed => destroyed;
     private Collider[] itemColliders;
     private readonly RaycastHit[] supportHits = new RaycastHit[16];
 
     public bool TryNudge(Vector3 direction)
     {
-        if (destroyed || nudging) return false;
-        direction = Vector3.ProjectOnPlane(direction, Vector3.up).normalized;
-        if (direction.sqrMagnitude < .5f) return false;
+        if (!TryGetNudgeDirection(direction,out direction)) return false;
+        // One pending paw stroke prevents a quick second tap being swallowed
+        // while the preceding physics stroke is still settling.
+        if(nudging){nudgeQueued=true;queuedNudgeDirection=direction;return true;}
         ActivatePhysics();
         if (body == null) return false;
         nudgeDirection = direction; nudgeStart = body.position; nudgeElapsed = 0f; nudging = true;
         return true;
+    }
+
+    public bool TryGetNudgeDirection(Vector3 preferred,out Vector3 direction)
+    {
+        direction=Vector3.zero;
+        if(destroyed||!body)return false;
+        preferred=Vector3.ProjectOnPlane(preferred,Vector3.up).normalized;
+        if(preferred.sqrMagnitude<.5f)return false;
+        float stroke=isCabinetTelevision?.26f:nudgeDistance;
+        // Sweep the actual compound collider, not the visual centre. When a
+        // wall blocks the paw stroke, favour a sideways scoot into free space.
+        // Colliders remain enabled throughout; no teleporting through furniture.
+        float best=-1;Vector3 fallback=Vector3.zero;
+        for(int i=0;i<8;i++)
+        {
+            float angle=i==0?0:((i+1)/2)*45f*(i%2==1?1:-1);
+            var candidate=Quaternion.AngleAxis(angle,Vector3.up)*preferred;
+            float free=stroke;
+            foreach(var hit in body.SweepTestAll(candidate,stroke+.015f,QueryTriggerInteraction.Ignore))
+            {
+                if(!hit.collider||hit.rigidbody==body||hit.collider.transform.IsChildOf(transform))continue;
+                // Horizontal support is expected contact, not a side obstacle.
+                if(hit.normal.y>.55f||Vector3.Dot(hit.normal,candidate)>-.15f)continue;
+                free=Mathf.Min(free,Mathf.Max(0,hit.distance-.012f));
+            }
+            if(free>=stroke-.025f){direction=candidate;return true;}
+            if(free>best){best=free;fallback=candidate;}
+        }
+        if(best<.045f)return false;
+        direction=fallback;return true;
     }
 
     public event Action<Valuable> OnDestroyed;
@@ -59,7 +92,7 @@ public sealed class Valuable : MonoBehaviour
     public void RestoreSave(GameSaveStore.PropState saved)
     {
         destroyed = saved.destroyed; startingSupportY = saved.support;
-        destructionArmed = saved.armed; nudging = false; armedAt = Time.time + .15f;
+        destructionArmed = saved.armed; nudging = nudgeQueued = false; armedAt = Time.time + .15f;
         transform.SetPositionAndRotation(saved.position, saved.rotation);
         if (!body) return;
         body.position = saved.position; body.rotation = saved.rotation; body.isKinematic = saved.kinematic;
@@ -179,6 +212,9 @@ public sealed class Valuable : MonoBehaviour
                 nudging = false;
                 // Stop on the tabletop, but retain momentum/gravity after crossing its edge.
                 if (supported) body.linearVelocity = Vector3.up * body.linearVelocity.y;
+                bool repeat=nudgeQueued&&supported&&!falling;
+                nudgeQueued=false;
+                if(repeat)TryNudge(queuedNudgeDirection);
             }
             else
             {
@@ -264,10 +300,7 @@ public sealed class Valuable : MonoBehaviour
             return;
 
         destroyed = true;
-        if (fragile)
-            AudioManager.I?.PlayFragileBreak();
-        else
-            AudioManager.I?.PlayItemThud();
+        AudioManager.I?.PlayItemThud();
         GameManager.I?.AddChaos(chaosValue, itemName);
         NoiseManager.I?.EmitNoise(noise);
         OnDestroyed?.Invoke(this);

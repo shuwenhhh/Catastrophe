@@ -37,10 +37,12 @@ public static class CatSolidCollisionValidation
             Physics.SyncTransforms();
             Check(guard.CanOccupy(origin,Quaternion.identity),"clear position allowed",lines);
             Check(!guard.CanOccupy(wall.transform.position,Quaternion.identity),"solid overlap rejected",lines);
-            wall.transform.position = origin + new Vector3(.035f,.37f,-.2f);
+            // Probe the current fixed curl, not the retired vertical tail height.
+            var tailTip=cat.transform.Find("Tail tip protection").GetComponent<CapsuleCollider>();
+            wall.transform.position = tailTip.bounds.center;
             box.size = Vector3.one * .04f;
             Physics.SyncTransforms();
-            Check(!guard.CanOccupy(origin,Quaternion.identity),"raised tail cannot intersect a post",lines);
+            Check(!guard.CanOccupy(origin,Quaternion.identity),"fixed curled tail cannot intersect a post",lines);
             box.size = new Vector3(.04f,2,2);
             wall.transform.position = origin + Vector3.right;
             Physics.SyncTransforms();
@@ -88,8 +90,12 @@ public static class CatSolidCollisionValidation
         {
             root.transform.position=new Vector3(1200,1200,1200);
             var table=UnityEngine.Object.Instantiate(prefab,root.transform);table.name="Table";
-            int added=CatSolidCollision.EnsureFurnitureCollisions(root);
-            Check(added>0,"table receives solid mesh collision including legs",lines);
+            CatSolidCollision.EnsureFurnitureCollisions(root);
+            // Already-authored colliders are valid; the idempotent setup may add zero.
+            bool hasSolidMesh=false;
+            foreach(var mesh in table.GetComponentsInChildren<MeshCollider>())
+                hasSolidMesh |= mesh.enabled && !mesh.isTrigger && mesh.sharedMesh != null;
+            Check(hasSolidMesh,"table has solid mesh collision including legs",lines);
             Physics.SyncTransforms();
             bool hitLeg=false;
             foreach(var mesh in table.GetComponentsInChildren<MeshCollider>())

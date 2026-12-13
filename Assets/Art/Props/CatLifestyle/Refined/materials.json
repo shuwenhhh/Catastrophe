@@ -1,0 +1,154 @@
+{
+  "materials": [
+    {
+      "name": "Lifestyle_IvoryGlaze",
+      "color": [
+        0.88,
+        0.82,
+        0.69
+      ],
+      "smoothness": 0.76,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_BlueGlaze",
+      "color": [
+        0.12,
+        0.42,
+        0.55
+      ],
+      "smoothness": 0.78,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Sage",
+      "color": [
+        0.39,
+        0.49,
+        0.29
+      ],
+      "smoothness": 0.44999999999999996,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Paper",
+      "color": [
+        0.96,
+        0.93,
+        0.84
+      ],
+      "smoothness": 0.12,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Kraft",
+      "color": [
+        0.65,
+        0.43,
+        0.24
+      ],
+      "smoothness": 0.25,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Terracotta",
+      "color": [
+        0.65,
+        0.22,
+        0.12
+      ],
+      "smoothness": 0.35,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Oak",
+      "color": [
+        0.48,
+        0.27,
+        0.12
+      ],
+      "smoothness": 0.63,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Ink",
+      "color": [
+        0.1,
+        0.075,
+        0.055
+      ],
+      "smoothness": 0.31999999999999995,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_BakedTreat",
+      "color": [
+        0.34,
+        0.15,
+        0.055
+      ],
+      "smoothness": 0.25,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_GoldenTreat",
+      "color": [
+        0.53,
+        0.28,
+        0.1
+      ],
+      "smoothness": 0.30000000000000004,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Glass",
+      "color": [
+        0.79,
+        0.88,
+        0.87
+      ],
+      "smoothness": 0.84,
+      "alpha": 0.18
+    },
+    {
+      "name": "Lifestyle_Water",
+      "color": [
+        0.29,
+        0.6,
+        0.69
+      ],
+      "smoothness": 0.88,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Linen",
+      "color": [
+        0.43,
+        0.43,
+        0.4
+      ],
+      "smoothness": 0.06000000000000005,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_PinkLinen",
+      "color": [
+        0.72,
+        0.38,
+        0.36
+      ],
+      "smoothness": 0.13,
+      "alpha": 1
+    },
+    {
+      "name": "Lifestyle_Photo",
+      "color": [
+        0.97,
+        0.97,
+        0.97
+      ],
+      "smoothness": 0.33999999999999997,
+      "alpha": 1
+    }
+  ]
+}

@@ -45,9 +45,13 @@ public sealed class CoverMenuPlayValidation : MonoBehaviour
             GameSaveStore.ClearResume();PlayerPrefs.DeleteKey(GameSaveStore.HistoryKey);
             typeof(GameFlowUI).GetMethod("RefreshMenuData",Private).Invoke(flow,null);
             Check(flow.State==GameFlowUI.ScreenState.MainMenu&&Time.timeScale==0,"Title screen pauses gameplay");
-            Check(Resources.Load<Texture2D>("Menu/CatastropheMainMenu")!=null,"Selected cover loads from project resource");
+            Check(Resources.Load<Texture2D>("Menu/CatastropheMainMenuClean")!=null,"Selected cover loads from project resource");
             Check(GameSaveStore.Read()==null,"No save: Resume disabled");
+            Check(GameSaveStore.ReadHistory().records.Count==0,"New player has no game records");
             yield return Capture("01-title-new-player");
+            typeof(GameFlowUI).GetField("showingRecords",Private).SetValue(flow,true);
+            yield return Capture("01a-empty-records");
+            typeof(GameFlowUI).GetField("showingRecords",Private).SetValue(flow,false);
             typeof(GameFlowUI).GetMethod("StartNewFromCover",Private).Invoke(flow,null);
             yield return new WaitForSecondsRealtime(.4f);
             Check(GameFlowUI.GameplayInputEnabled,"New Game starts actual gameplay");
@@ -63,6 +67,7 @@ public sealed class CoverMenuPlayValidation : MonoBehaviour
             yield break;
         }
         Check(flow.State==GameFlowUI.ScreenState.MainMenu,"Scene reload returns to title");
+        Check(GameSaveStore.ReadHistory().records.Count==0,"Returning to menu does not create a record");
         yield return Capture("02-title-with-resume");
         Check(GameSaveStore.Restore(),"Saved gameplay survives a full scene reload");
         Check(GameManager.I.chaosScore==17&&TargetManager.I.SavedTargetIndex==1&&Mathf.Abs(NoiseManager.I.noise-23)<.01f,"Resume restores score, objective and noise");
@@ -78,7 +83,7 @@ public sealed class CoverMenuPlayValidation : MonoBehaviour
         yield return new WaitForSecondsRealtime(.5f);
         Check(GameManager.I.chaosScore==17,"Resuming simulation does not duplicate points");
         typeof(GameFlowUI).GetMethod("ShowMainMenu",Private).Invoke(flow,null);
-        GameSaveStore.Archive("测试记录",17,42);
+        GameSaveStore.Archive("Caught by owner",17,42,1,GameManager.UsdValue(17));
         typeof(GameFlowUI).GetMethod("RefreshMenuData",Private).Invoke(flow,null);
         typeof(GameFlowUI).GetField("showingRecords",Private).SetValue(flow,true);
         yield return Capture("03-records");

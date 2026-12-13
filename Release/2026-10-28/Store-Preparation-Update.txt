@@ -1,0 +1,11 @@
+2026-10-28
+App Store version 1.0: Build 3 selected and saved; verified row App Icon 3 / 1.0, Save disabled. Still Prepare for Submission. No public App Review submission performed.
+Support URL published and saved: https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/support/
+Privacy Policy URL published and saved: https://catastrophe-cat-chaos-help.dewybass16384.chatgpt.site/privacy/
+Support email: jessicayudok@gmail.com
+Site project: appgprj_6ae239a1057481918c0f8a53a0d953dd
+Site source: sites/catastrophe-help, commit 8928c78b9f68a642160b8dff231499ce55d9dec6
+Site public deployment succeeded: appgdep_6ae23a8738288191867f16b7b026261a
+Screenshots: 4 PNGs ready, 2868x1320 sRGB without alpha in AppStore-iPhone; 2622x1206 required medium-display copies in AppStore-iPhone/iPhone-6.3.
+Screenshot upload BLOCKED: Chrome ChatGPT extension requires Allow access to file URLs. Required iPhone section still 0 screenshots; no successful upload claimed.
+Pending launch setup includes screenshot upload, App Privacy questionnaire, other store metadata/review contact/age rating/pricing checks, and in-app privacy link before final submission. Existing TestFlight build 3 not changed by website publication.

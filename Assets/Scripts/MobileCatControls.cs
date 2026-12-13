@@ -16,6 +16,7 @@ public sealed class MobileCatControls : MonoBehaviour
     private int jumpTouch = NoTouch;
     private int actionTouch = NoTouch;
     private int pauseTouch = NoTouch;
+    private float pausePressedAt = float.NegativeInfinity;
     private readonly HashSet<int> worldPointers = new();
     private readonly HashSet<int> activePointers = new();
     private Vector2 stickPosition;
@@ -33,14 +34,15 @@ public sealed class MobileCatControls : MonoBehaviour
     private int lastRingStep = -1;
     private const int RingSize = 256;
     private const int RingSteps = 60;
-    private const float JumpHitRadius = 1.14f;
+    private const float JumpHitRadius = 1.18f;
+    private const float ActionHitRadius = 1.14f;
     private const float RingRadius = 1.10f;
     private GUIStyle label;
 
     // Also fit compact/notched screens instead of letting the minimum radius
     // push hit targets outside the safe area or into the movement stick.
     public static float ControlRadius(Vector2 screenSize, Rect safeArea) =>
-        Mathf.Min(Mathf.Clamp(Mathf.Min(screenSize.y * .085f, screenSize.x * .10f), 55f, 140f),
+        Mathf.Min(Mathf.Clamp(Mathf.Min(screenSize.y * .096f, screenSize.x * .11f), 60f, 150f),
             Mathf.Min(safeArea.width / 9f, safeArea.height / 4.5f));
     public static Vector2 JumpButtonCentre(Rect safeArea, float radius) =>
         new(safeArea.xMax - radius * 2.15f, safeArea.yMin + radius * 1.85f);
@@ -69,7 +71,7 @@ public sealed class MobileCatControls : MonoBehaviour
         float r = c.Radius;
         return Vector2.Distance(point, c.StickCentre) < r * 1.3f ||
                Vector2.Distance(point, c.JumpCentre) < r * JumpHitRadius ||
-               Vector2.Distance(point, c.ActionCentre) < r ||
+               Vector2.Distance(point, c.ActionCentre) < r * ActionHitRadius ||
                Vector2.Distance(point, c.PauseCentre) < r * .65f;
     }
 
@@ -127,6 +129,14 @@ public sealed class MobileCatControls : MonoBehaviour
         worldPointers.RemoveWhere(id => !activePointers.Contains(id));
     }
 
+    private void OnEnable()
+    {
+        // Script reloads during Play Mode clear nonserialized fields without
+        // calling Awake again. Restore the controls and their runtime artwork.
+        if (disc == null) Awake();
+        else if (Instance == null) Instance = this;
+    }
+
     private void ProcessPointer(int id, Vector2 position, ref bool stickSeen, ref bool jumpSeen,
         ref bool actionSeen, ref bool pauseSeen)
     {
@@ -144,10 +154,14 @@ public sealed class MobileCatControls : MonoBehaviour
         { stickTouch = id; stickSeen = true; SetStick(position); }
         else if (jumpTouch == NoTouch && Vector2.Distance(position, JumpCentre) <= r * JumpHitRadius)
         { jumpTouch = id; jumpSeen = true; jumpPressed = true; }
-        else if (actionTouch == NoTouch && Vector2.Distance(position, ActionCentre) <= r)
+        else if (actionTouch == NoTouch && Vector2.Distance(position, ActionCentre) <= r * ActionHitRadius)
         { actionTouch = id; actionSeen = true; actionPressed = true; }
         else if (pauseTouch == NoTouch && Vector2.Distance(position, PauseCentre) <= r * .65f)
-        { pauseTouch = id; pauseSeen = true; FindAnyObjectByType<GameFlowUI>()?.TogglePause(); }
+        {
+            pauseTouch = id; pauseSeen = true;
+            pausePressedAt = Time.unscaledTime;
+            FindAnyObjectByType<GameFlowUI>()?.TogglePause();
+        }
         else worldPointers.Add(id);
     }
 
@@ -173,26 +187,71 @@ public sealed class MobileCatControls : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!GameFlowUI.GameplayInputEnabled || disc == null) return;
+        if (disc == null) return;
+        if (!GameFlowUI.GameplayInputEnabled)
+        {
+            // Finish the tiny bounce after pausing; never delay the actual pause.
+            if (Time.unscaledTime-pausePressedAt < .22f &&
+                FindAnyObjectByType<GameFlowUI>() is { State: GameFlowUI.ScreenState.Paused })
+                DrawPauseControl();
+            return;
+        }
         if (label == null)
         {
             label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             label.normal.textColor = Color.white;
         }
         float r = Radius;
+        DrawTutorialGlow(StickCentre,r*1.18f,NewPlayerTutorial.ControlHighlight.Move);
+        DrawTutorialGlow(ActionCentre,r*1.08f,NewPlayerTutorial.ControlHighlight.Action);
+        DrawTutorialGlow(JumpCentre,r*1.08f,NewPlayerTutorial.ControlHighlight.Jump);
         Draw(StickCentre, r, new Color(.20f, .18f, .15f, .42f), null);
         DrawPawKnob(stickTouch == NoTouch ? StickCentre : stickPosition, r * .49f);
         var cat = Object.FindFirstObjectByType<CatController>();
-        float actionRadius=r*.82f*(actionTouch==NoTouch?1f:.96f);
-        float jumpRadius=r*.82f*(jumpTouch==NoTouch?1f:.96f);
-        string hideLabel=cat&&cat.IsHidden?"出":cat&&cat.CanHideNearby?"藏":null;
+        float actionRadius=r*.88f*(actionTouch==NoTouch?1f:.96f);
+        float jumpRadius=r*.88f*(jumpTouch==NoTouch?1f:.96f);
+        string hideLabel=cat&&cat.IsHidden?"OUT":cat&&cat.CanHideNearby?"HIDE":null;
         Draw(ActionCentre, actionRadius, new Color(.98f, .52f, .26f, .97f), hideLabel);
         if(hideLabel==null)DrawIcon(ActionCentre,actionRadius,pushIcon);
         Draw(JumpCentre, jumpRadius, new Color(.46f, .63f, .37f, .97f), null);
         DrawIcon(JumpCentre,jumpRadius,jumpIcon);
         if (JumpHeld && cat && cat.JumpHoldFeedbackActive)
             DrawJumpRing(JumpCentre, r * RingRadius, cat.JumpHoldProgress);
-        Draw(PauseCentre, r * .48f, new Color(.26f, .25f, .23f, .68f), "Ⅱ");
+        DrawPauseControl();
+    }
+
+    private void DrawTutorialGlow(Vector2 centre,float radius,NewPlayerTutorial.ControlHighlight control)
+    {
+        if (!NewPlayerTutorial.I || NewPlayerTutorial.I.Highlight != control) return;
+        float pulse=1f+.08f*Mathf.Sin(Time.unscaledTime*7f);
+        Draw(centre,radius*pulse,new Color(1f,.76f,.20f,.55f),null);
+    }
+
+    private void DrawPauseControl()
+    {
+        float elapsed=Time.unscaledTime-pausePressedAt;
+        float bounce=1f;
+        if(elapsed>=0 && elapsed<.22f)
+        {
+            float t=elapsed/.22f;
+            bounce=1f-.10f*Mathf.Sin(t*Mathf.PI*2f)*(1f-t);
+        }
+        Vector2 centre=PauseCentre;
+        float radius=Radius*.48f*bounce;
+        Color cocoa=new Color(.38f,.25f,.17f).linear;
+        Draw(centre+Vector2.down*(radius*.07f),radius,new Color(.27f,.18f,.11f,.18f).linear,null);
+        Draw(centre,radius,cocoa,null);
+        Draw(centre,radius-Mathf.Max(1.5f,radius*.045f),new Color(1f,.976f,.916f).linear,null);
+        // Rounded bars avoid font-dependent Roman numeral glyphs on mobile.
+        Color previous=GUI.color;GUI.color=Color.white;
+        float barWidth=radius*.15f,barHeight=radius*.66f;
+        for(int side=-1;side<=1;side+=2)
+        {
+            var bar=new Rect(centre.x+side*radius*.20f-barWidth*.5f,
+                Screen.height-centre.y-barHeight*.5f,barWidth,barHeight);
+            GUI.DrawTexture(bar,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,cocoa,0,barWidth*.5f);
+        }
+        GUI.color=previous;
     }
 
     private void DrawPawKnob(Vector2 centre, float radius)

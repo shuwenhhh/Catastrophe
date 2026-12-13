@@ -36,7 +36,19 @@ public static class CatWalkSpeedValidation
             if (!cat) throw new Exception("No runtime cat");
             float speed = (float)type.GetField("moveSpeed", flags).GetValue(cat);
             float jump = (float)type.GetField("jumpMoveSpeed", flags).GetValue(cat);
-            const float expectedWalk = .20f / .64f * .65f * 3.1f;
+            var animator = cat.GetComponentInChildren<Animator>();
+            float expectedWalk = .23f / .64f * Mathf.Abs(animator.transform.lossyScale.x) * 2.9f;
+            var walk = Array.Find(animator.runtimeAnimatorController.animationClips, c => c && c.name.EndsWith("Cat_Walk"));
+            if (!walk || !AssetDatabase.GetAssetPath(walk).EndsWith("/RoomierWalk.fbx") || !walk.isLooping)
+                throw new Exception("The runtime cat is missing its looping wider walk");
+            var paw = Array.Find(animator.GetComponentsInChildren<Transform>(), t => t.name == "Front_R_Paw");
+            walk.SampleAnimation(animator.gameObject, 0f);
+            Vector3 start = animator.transform.InverseTransformPoint(paw.position);
+            walk.SampleAnimation(animator.gameObject, walk.length * .60f);
+            Vector3 end = animator.transform.InverseTransformPoint(paw.position);
+            float plantedTravel = Mathf.Abs(end.z - start.z);
+            if (Mathf.Abs(plantedTravel - .23f * .60f / .64f) > .01f || Mathf.Abs(end.y - start.y) > .008f)
+                throw new Exception($"Unexpected planted paw motion {end - start}");
             if (Mathf.Abs(speed - expectedWalk) > .002f || Mathf.Abs(jump - 1.8f) > .0001f) throw new Exception($"Unexpected stride-derived runtime speed: walk={speed:F3}, jump={jump:F3}");
             // Disposable Play state only: exercise the real movement method in open space.
             var rb = cat.GetComponent<Rigidbody>(); rb.position = new Vector3(0, 5, 0);
@@ -51,7 +63,7 @@ public static class CatWalkSpeedValidation
             float stopped = Vector3.ProjectOnPlane(rb.linearVelocity, Vector3.up).magnitude;
             if (Mathf.Abs(moving - expectedWalk) > .002f || stopped > .001f) throw new Exception("Move/stop mismatch");
             Directory.CreateDirectory("Validation");
-            File.WriteAllText("Validation/CatWalkSpeed.txt", $"PASS runtime {cat.name}: planted paw travel=.20 model metres over 64% stance, scale=.65, cadence=3.1 cycles/s; derived moveSpeed={speed:F3}, actual horizontal velocity={moving:F3}, stopped={stopped:F3}, jumpMoveSpeed={jump:F2} unchanged.\nTargeted movement smoke test; no scene saved.\n");
+            File.WriteAllText("Validation/CatWalkSpeed.txt", $"PASS runtime {cat.name}: sampled planted paw travel={plantedTravel:F3} over 60% cycle, cadence=2.9 cycles/s; derived moveSpeed={speed:F3}, actual horizontal velocity={moving:F3}, stopped={stopped:F3}, jumpMoveSpeed={jump:F2}.\n");
         }
         catch (Exception e) { Debug.LogException(e); File.WriteAllText("Validation/CatWalkSpeed.txt", "FAIL " + e); }
         finally { EditorApplication.isPlaying = false; }

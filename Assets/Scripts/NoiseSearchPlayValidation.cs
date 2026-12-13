@@ -97,10 +97,10 @@ public sealed class NoiseSearchPlayValidation : MonoBehaviour
         Check(!value.IsDestroyed&&GameManager.I.Receipt.Count==0,"Falling in air does not award damage before impact");
         float deadline=Time.time+4;
         while(!value.IsDestroyed&&Time.time<deadline)yield return null;
-        Check(value.IsDestroyed&&GameManager.I.DamageAmount==700&&GameManager.I.Receipt.Count==1,"Actual floor impact awards existing item price once");
+        Check(value.IsDestroyed&&GameManager.I.DamageAmount==GameManager.UsdValue(7)&&GameManager.I.Receipt.Count==1,"Actual floor impact awards item price once");
         float noise=NoiseManager.I.noise;value.MarkDestroyed();value.MarkDestroyed();
         yield return new WaitForSeconds(.8f);
-        Check(GameManager.I.DamageAmount==700&&GameManager.I.Receipt.Count==1&&NoiseManager.I.noise==noise,"Repeated destruction and resting contacts do not farm score/noise");
+        Check(GameManager.I.DamageAmount==GameManager.UsdValue(7)&&GameManager.I.Receipt.Count==1&&NoiseManager.I.noise==noise,"Repeated destruction and resting contacts do not farm score/noise");
         var nudge=GameObject.CreatePrimitive(PrimitiveType.Cube);nudge.name="QA nudge";
         nudge.transform.position=new Vector3(-2.8f,.12f,-.8f);nudge.transform.localScale=Vector3.one*.15f;nudge.AddComponent<Rigidbody>();
         var nudgeValue=nudge.AddComponent<Valuable>();fixtures.Add(nudge);yield return new WaitForSeconds(.1f);
@@ -153,7 +153,7 @@ public sealed class NoiseSearchPlayValidation : MonoBehaviour
         deadline=Time.time+4;
         while(owner.IsInspecting&&Time.time<deadline)yield return null;
         Check(Mathf.Abs(Time.time-inspectionStart-3f)<.15f,"Inspection lasts three seconds");
-        Check(!GameManager.I.IsFailed&&NoiseManager.I.noise==0&&GameManager.I.DamageAmount==700&&owner.CurrentPhase==OwnerAlert.Phase.Idle,"Hidden success resets noise, keeps money and resumes idle");
+        Check(!GameManager.I.IsFailed&&NoiseManager.I.noise==0&&GameManager.I.DamageAmount==GameManager.UsdValue(7)&&owner.CurrentPhase==OwnerAlert.Phase.Idle,"Hidden success resets noise, keeps money and resumes idle");
         cat.ExitHide();
         // Find actual accessible cover positions, never change furniture or collision.
         var solid=cat.GetComponent<CatSolidCollision>();

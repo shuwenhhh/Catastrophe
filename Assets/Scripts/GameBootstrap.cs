@@ -10,12 +10,13 @@ public sealed class GameBootstrap : MonoBehaviour
     // Legacy scoring callers remain compatible; the clean HUD owns all feedback.
     private string toast = string.Empty;
 
-    // These points are deliberately in the open half of the room, not near the
-    // sofa, hide-box, chair legs, or dining table.  Imported furniture sometimes
-    // changes its pivot/collider slightly when its prefab is rebuilt, so a single
-    // hard-coded spawn point is not sufficiently safe.
+    // Start beside the table in the open aisle. The first view can show the
+    // whole cat without a chair or the TV between the lens and the player.
+    // Keep fallbacks for small collider changes when furniture is reimported.
     private static readonly Vector3[] CatSpawnCandidates =
     {
+        new(-2.60f, 0.225f, -1.20f),
+        new(-2.30f, 0.225f, -1.70f),
         new(-0.55f, 0.225f, -1.55f),
         new(1.70f, 0.225f, -2.35f),
         new(3.25f, 0.225f, -1.65f),
@@ -46,7 +47,7 @@ public sealed class GameBootstrap : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        Application.targetFrameRate = 60;
+        MobileRuntimeProfile.Apply();
         CreateCoreServices();
         ClearTemplateScene();
         CreateRoom();
@@ -77,11 +78,17 @@ public sealed class GameBootstrap : MonoBehaviour
         if (FindAnyObjectByType<ChaosJuiceUI>() == null)
             gameObject.AddComponent<ChaosJuiceUI>();
 
+        if (FindAnyObjectByType<TreasureHuntUI>() == null)
+            gameObject.AddComponent<TreasureHuntUI>();
+
         if (FindAnyObjectByType<GameFlowUI>() == null)
             gameObject.AddComponent<GameFlowUI>();
 
         if (FindAnyObjectByType<MobileCatControls>() == null)
             gameObject.AddComponent<MobileCatControls>();
+
+        if (FindAnyObjectByType<NewPlayerTutorial>() == null)
+            gameObject.AddComponent<NewPlayerTutorial>();
     }
 
     private void OnDestroy()
@@ -410,7 +417,7 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private static void CreateHideSpots()
     {
-        CreateHideSpot("Hide Spot - Cardboard Box", "纸箱", new Vector3(3.55f, 0.30f, -2.42f),
+        CreateHideSpot("Hide Spot - Cardboard Box", "Cardboard Box", new Vector3(3.55f, 0.30f, -2.42f),
             new Vector3(0.95f, 0.60f, 0.95f));
         // The current Tripo sofa has a solid plinth, not an open cavity.  Its old
         // "under sofa" trigger let the cat hide inside opaque geometry, exactly
@@ -420,7 +427,7 @@ public sealed class GameBootstrap : MonoBehaviour
         GameObject underSofa = GameObject.Find("Hide Spot - Under Sofa");
         if (underSofa != null)
             DestroySceneObject(underSofa);
-        CreateHideSpot("Hide Spot - Behind Curtain", "窗帘后", new Vector3(4.05f, 1.15f, 0f),
+        CreateHideSpot("Hide Spot - Behind Curtain", "Behind Curtain", new Vector3(4.05f, 1.15f, 0f),
             new Vector3(0.50f, 2.30f, 1.45f));
         CreateCatTreeHideSpot();
     }
@@ -450,7 +457,7 @@ public sealed class GameBootstrap : MonoBehaviour
         var trigger = spot.AddComponent<BoxCollider>();
         trigger.size = new Vector3(.75f, .75f, .78f);
         var hide = spot.AddComponent<HideSpot>();
-        hide.Configure("猫爬架小窝");
+        hide.Configure("Cat Tree Cubby");
         var inside = new GameObject("Inside cat tree cubby").transform;
         inside.SetParent(tree.transform, false);
         inside.localPosition = new Vector3(3.55f, .466f, -2.43f);
@@ -524,8 +531,10 @@ public sealed class GameBootstrap : MonoBehaviour
         GameObject cat = GameObject.Find("Mischief Cat");
         ThirdPersonCamera followCamera = gameCamera.gameObject.AddComponent<ThirdPersonCamera>();
         followCamera.Initialize(cat != null ? cat.transform : null);
+        if (cat != null) followCamera.RestoreView(120f, 40f);
 
-        QualitySettings.antiAliasing = 4;
+        // Do not override the lighter mobile/WebGL profile with desktop 4x MSAA.
+        QualitySettings.antiAliasing = MobileRuntimeProfile.IsConstrainedPlatform ? 2 : 4;
 
         // Scene-authored lights remain fully editable. This neutral fallback is
         // used only by scenes that do not contain the LivingRoom lighting rig.

@@ -16,6 +16,25 @@ public sealed class CatSolidCollision : MonoBehaviour
     readonly RaycastHit[] sweepHits=new RaycastHit[128];
     readonly Collider[] overlapHits=new Collider[256];
     const float Skin = .012f;
+    float lastSupportAt=float.NegativeInfinity;
+    Collider supportingCollider;
+    public bool HasSupportingContact => body && body.linearVelocity.y<=.2f && supportingCollider &&
+        supportingCollider.enabled && (Time.fixedTime-lastSupportAt<=Time.fixedDeltaTime*2.1f || body.IsSleeping());
+
+    void OnCollisionEnter(Collision collision)=>RecordSupport(collision);
+    void OnCollisionStay(Collision collision)=>RecordSupport(collision);
+    void OnCollisionExit(Collision collision){if(collision.collider==supportingCollider)supportingCollider=null;}
+    void RecordSupport(Collision collision)
+    {
+        for(int i=0;i<collision.contactCount;i++)
+        {
+            var c=collision.GetContact(i);
+            // Belly/shoulder contact on a book is real support, even when the
+            // small foot sphere is hanging a few centimetres above the table.
+            if(c.normal.y>.55f && c.point.y<=body.position.y+.10f)
+            {lastSupportAt=Time.fixedTime;supportingCollider=collision.collider;return;}
+        }
+    }
 
     void Awake() => Initialize();
 
@@ -89,7 +108,11 @@ public sealed class CatSolidCollision : MonoBehaviour
         !Physics.GetIgnoreLayerCollision(gameObject.layer, other.gameObject.layer) &&
         other.gameObject.activeInHierarchy;
 
-    public bool CanOccupy(Vector3 position, Quaternion rotation)
+    static bool IsLooseProp(Collider other) => other.attachedRigidbody && !other.attachedRigidbody.isKinematic &&
+        other.attachedRigidbody.GetComponent<Valuable>() && !other.attachedRigidbody.GetComponent<CabinetOnlyTelevision>();
+
+    public bool CanOccupy(Vector3 position, Quaternion rotation) => CanOccupy(position,rotation,false);
+    bool CanOccupy(Vector3 position,Quaternion rotation,bool loosePropsUsePhysics)
     {
         foreach(var part in parts)
         {
@@ -99,6 +122,7 @@ public sealed class CatSolidCollision : MonoBehaviour
             for(int i=0;i<count;i++)
             {
                 Collider other=overlapHits[i];
+                if(loosePropsUsePhysics&&IsLooseProp(other))continue;
                 if(Blocks(other)&&!Physics.GetIgnoreCollision(part,other)&&Physics.ComputePenetration(part,p,r,other,other.transform.position,other.transform.rotation,out _,out float depth)&&depth>.003f)return false;
             }
         }
@@ -125,6 +149,14 @@ public sealed class CatSolidCollision : MonoBehaviour
     public Vector3 LimitHorizontalVelocity(Vector3 requested, float dt)
     {
         Vector3 direct = LimitStraightVelocity(requested, dt);
+        if(!body.isKinematic && new Vector2(direct.x,direct.z).sqrMagnitude<.0001f && new Vector2(requested.x,requested.z).sqrMagnitude>.01f)
+        {
+            // Authored props stay still until interacted with. If they already
+            // touch and trap a moving cat, wake just those small props so the
+            // physics solver can separate them. Never disable their colliders,
+            // teleport the cat, or wake a distant object/furniture/television.
+            if(ReleaseTouchingProps())direct=LimitStraightVelocity(requested,dt);
+        }
         // Retain a free tangent component when diagonal input meets furniture.
         // Each candidate uses the full sweep and destination overlap checks.
         if(Mathf.Abs(requested.x) < .001f || Mathf.Abs(requested.z) < .001f) return direct;
@@ -134,6 +166,25 @@ public sealed class CatSolidCollision : MonoBehaviour
         if(Vector3.Dot(x, requested) > Vector3.Dot(best, requested)) best = x;
         if(Vector3.Dot(z, requested) > Vector3.Dot(best, requested)) best = z;
         return best;
+    }
+
+    bool ReleaseTouchingProps()
+    {
+        bool released=false;
+        foreach(var part in parts)
+        {
+            Shape(part,body.position,body.rotation,out var a,out var b,out float radius,out var p,out var r);
+            int count=physicsScene.OverlapCapsule(a,b,radius,overlapHits,Physics.AllLayers,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++)
+            {
+                var other=overlapHits[i];var rb=other.attachedRigidbody;
+                if(!Blocks(other)||Physics.GetIgnoreCollision(part,other)||!rb||!rb.isKinematic||rb.GetComponent<CabinetOnlyTelevision>())continue;
+                var prop=rb.GetComponent<Valuable>();if(!prop||prop.IsDestroyed||prop.weight>3f)continue;
+                if(Physics.ComputePenetration(part,p,r,other,other.transform.position,other.transform.rotation,out _,out _))
+                {prop.ActivatePhysics();released=true;}
+            }
+        }
+        return released;
     }
 
     Vector3 LimitStraightVelocity(Vector3 requested, float dt)
@@ -151,6 +202,9 @@ public sealed class CatSolidCollision : MonoBehaviour
             {
                 var hit=sweepHits[i];
                 if (!Blocks(hit.collider) || Physics.GetIgnoreCollision(part,hit.collider)) continue;
+                // Dynamic handheld props are resolved by the Rigidbody solver;
+                // treating them as fixed scenery pins the cat against them.
+                if(IsLooseProp(hit.collider))continue;
                 // Flat floor contact is harmless, but a rounded capsule hitting
                 // a shelf lip can also return an upward-facing normal. Do not
                 // ignore that lip when motion points into it.
@@ -161,22 +215,31 @@ public sealed class CatSolidCollision : MonoBehaviour
                 if (hit.distance < .002f &&
                     Physics.ComputePenetration(part,partPosition,partRotation,hit.collider,
                         hit.collider.transform.position,hit.collider.transform.rotation,
-                        out Vector3 separation,out _) &&
-                    Vector3.Dot(direction,separation) > .05f) continue;
+                        out Vector3 separation,out float currentDepth) &&
+                    Vector3.Dot(direction,separation) >= -.001f)
+                {
+                    // Two touching props can require a tangent retreat: it
+                    // separates neither contact immediately, but does not go
+                    // deeper into either. The old strictly-positive dot test
+                    // treated that valid escape as blocked in every direction.
+                    bool stillOverlapping=Physics.ComputePenetration(part,partPosition+direction*distance,partRotation,
+                        hit.collider,hit.collider.transform.position,hit.collider.transform.rotation,out _,out float nextDepth);
+                    if(!stillOverlapping||nextDepth<=currentDepth+.00001f)continue;
+                }
                 available = Mathf.Min(available, Mathf.Max(0, hit.distance - Skin));
             }
         }
         // Triangle seams and rounded mesh corners can disagree with a cast.
         // Check the proposed pose as well; keep a clear start clear without
         // blocking separation when physics is resolving an existing contact.
-        if(available>0 && !CanOccupy(body.position+direction*available,body.rotation)
-            && CanOccupy(body.position,body.rotation))
+        if(available>0 && !CanOccupy(body.position+direction*available,body.rotation,true)
+            && CanOccupy(body.position,body.rotation,true))
         {
             float low=0,high=available;
             for(int i=0;i<10;i++)
             {
                 float middle=(low+high)*.5f;
-                if(CanOccupy(body.position+direction*middle,body.rotation))low=middle;
+                if(CanOccupy(body.position+direction*middle,body.rotation,true))low=middle;
                 else high=middle;
             }
             available=Mathf.Max(0,low-.001f);

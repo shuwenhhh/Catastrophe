@@ -8,6 +8,43 @@ using Object=UnityEngine.Object;
 
 public static class UniformShelfPass
 {
+    [MenuItem("Catastrophe/Reference Room/Remove Legacy Black Shelf Frame")]
+    public static void RemoveLegacyBlackFrame()
+    {
+        if (Application.isPlaying) throw new Exception("Exit Play before editing the shelf");
+        var root=GameObject.Find("Tripo Shelving Unit");
+        if (!root) throw new Exception("Current shelf is missing");
+        var boards=root.GetComponentsInChildren<BoxCollider>(true)
+            .Where(c=>c.name.StartsWith("Climbable Shelf Platform")).ToArray();
+        var posts=root.GetComponentsInChildren<BoxCollider>(true)
+            .Where(c=>c.name.StartsWith("Shelf frame collision")).ToArray();
+        if (boards.Length!=4 || posts.Length!=4) throw new Exception("Expected four current shelf boards and four support collisions");
+        var oak=boards[0].transform.Find("Matching Oak Board")?.GetComponent<Renderer>()?.sharedMaterial;
+        if (!oak) throw new Exception("Current oak shelf material is missing");
+
+        var old=root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="Uniform Shelf Frame");
+        if (old) Undo.DestroyObjectImmediate(old.gameObject);
+        foreach (var post in posts)
+        {
+            var visual=post.transform.Find("Matching Oak Post");
+            if (!visual)
+            {
+                var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.name="Matching Oak Post";
+                Object.DestroyImmediate(cube.GetComponent<Collider>());
+                visual=cube.transform;
+                visual.SetParent(post.transform,false);
+                Undo.RegisterCreatedObjectUndo(cube,"Replace black shelf frame with oak supports");
+            }
+            visual.localPosition=post.center;
+            visual.localRotation=Quaternion.identity;
+            visual.localScale=post.size;
+            visual.GetComponent<Renderer>().sharedMaterial=oak;
+        }
+        EditorSceneManager.MarkSceneDirty(root.scene);
+        EditorSceneManager.SaveScene(root.scene);
+        Debug.Log("LEGACY_SHELF_FRAME_REMOVED: four oak boards and four oak supports remain; original prefab mesh stays disabled.");
+    }
     [MenuItem("Catastrophe/Reference Room/Inspect Current Shelf")]
     public static void Inspect()
     {
@@ -29,15 +66,6 @@ public static class UniformShelfPass
         var footprint=boards[0].bounds;
         var source=root.GetComponentsInChildren<MeshFilter>().First(f=>f.sharedMesh && f.sharedMesh.subMeshCount==2);
         var original=source.GetComponent<Renderer>();
-        string meshPath="Assets/Settings/LivingRoom/ReferenceShelf/UniformShelfFrame.asset";
-        var frame=AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-        if(!frame)
-        {
-            frame=Object.Instantiate(source.sharedMesh);var tris=frame.GetTriangles(1);frame.subMeshCount=1;frame.SetTriangles(tris,0);frame.RecalculateBounds();
-            AssetDatabase.CreateAsset(frame,meshPath);
-        }
-        var frameGo=root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="Uniform Shelf Frame");
-        if(!frameGo){var g=new GameObject("Uniform Shelf Frame");frameGo=g.transform;frameGo.SetParent(source.transform,false);g.AddComponent<MeshFilter>().sharedMesh=frame;g.AddComponent<MeshRenderer>().sharedMaterial=original.sharedMaterials[1];}
         original.enabled=false;PrefabUtility.RecordPrefabInstancePropertyModifications(original);
         foreach(var board in boards)
         {
@@ -52,6 +80,7 @@ public static class UniformShelfPass
             foreach(var r in board.GetComponentsInChildren<Renderer>())if(r.transform!=visual)r.enabled=false;
         }
         foreach(var t in root.GetComponentsInChildren<Transform>(true).Where(t=>t.name.StartsWith("Cat access step")||t.name.StartsWith("Cat access frame")))t.gameObject.SetActive(false);
+        RemoveLegacyBlackFrame();
         Physics.SyncTransforms();AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(root.scene);EditorSceneManager.SaveScene(root.scene);
         ShelfJumpAudit.Run();Capture();
     }

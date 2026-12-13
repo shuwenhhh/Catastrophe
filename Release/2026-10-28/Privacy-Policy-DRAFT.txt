@@ -1,0 +1,29 @@
+DRAFT — Review before publication
+Catastrophe! Cat Chaos — Privacy Policy
+Effective date: to be set when published
+
+Catastrophe! Cat Chaos is a single-player game. You do not need to create an account to play.
+
+Game data on your device
+The game stores your current run, progress, high score, and completed game records locally on your device. The developer does not operate a server that receives this game data. Deleting the app removes its local data, subject to any backup or restore features provided by your device or Apple.
+
+Advertising and tracking
+The current version does not include advertising, in-app purchases, social features, or third-party tracking SDKs. Unity analytics and cloud diagnostics services are disabled in the project configuration. Verify the final release build's network behavior before submitting the App Privacy answers.
+
+Apple services and TestFlight
+If you use TestFlight or choose to share diagnostics with Apple, Apple may process diagnostic information and beta feedback under its own policies. Beta feedback you send through TestFlight may be visible to the developer. This is distinct from the game sending your saved progress to a server.
+
+Support
+If you choose to contact the developer, the developer receives the information you send and uses it to respond to your request. Avoid sending sensitive information that is not needed for support.
+
+Contact
+PUBLIC SUPPORT EMAIL MUST BE CONFIRMED BEFORE PUBLISHING.
+
+Changes
+This policy may be updated if the game's features or data practices change.
+
+Preparation notes (remove before publication)
+- Supply the correct developer identity, public support email, and effective date.
+- Host this policy on a publicly accessible HTTPS page, then enter its URL in App Store Connect.
+- Add a working Privacy Policy entry in the app once the final URL exists.
+- Complete the App Privacy questionnaire from the final binary and SDK behavior, not from this draft alone.

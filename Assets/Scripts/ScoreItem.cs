@@ -100,6 +100,9 @@ public sealed class ScoreItem : MonoBehaviour
     {
         return itemName.Contains("Cup", System.StringComparison.OrdinalIgnoreCase) ||
                itemName.Contains("Mug", System.StringComparison.OrdinalIgnoreCase) ||
+               itemName.Contains("Bowl", System.StringComparison.OrdinalIgnoreCase) ||
+               itemName.Contains("Jar", System.StringComparison.OrdinalIgnoreCase) ||
+               itemName.Contains("Frame", System.StringComparison.OrdinalIgnoreCase) ||
                itemName.Contains("Vase", System.StringComparison.OrdinalIgnoreCase) ||
                itemName.Contains("Lucky Cat", System.StringComparison.OrdinalIgnoreCase);
     }

@@ -1,0 +1,21 @@
+DRAFT — Review before publication
+Catastrophe! Cat Chaos — Support
+
+Need help with a mischievous kitten?
+Contact: PUBLIC SUPPORT EMAIL TO BE CONFIRMED
+
+Please include your device model, iOS/iPadOS version, game version, and what happened. A screenshot or short screen recording can help us understand the issue.
+
+How do I play?
+Move with the left joystick. Use the jump button to reach furniture and the orange action button to push nearby objects or hide when next to a hiding place. Find the three valuables listed for your run and knock them down while avoiding your owner.
+
+Why is Resume unavailable?
+Resume becomes available when there is a valid unfinished run saved on this device. A completed run appears in Game Records instead.
+
+What happens when I switch apps?
+An active run is saved and paused. Tap Resume after returning.
+
+Where is progress stored?
+Progress and game records are saved locally on your device. The game currently does not provide account-based cloud sync. Avoid deleting the app if you want to keep its local progress.
+
+Before publishing: replace the contact placeholder and host this page at a public HTTPS URL.

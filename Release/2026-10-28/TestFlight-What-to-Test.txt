@@ -1,0 +1,19 @@
+Catastrophe! Cat Chaos — 1.0 (3)
+
+What's new
+- Refined kitten jumping and cute animated menus.
+- Softer push feedback and one consistent sound for falling objects.
+- Silent kitten landings.
+- Saves and pauses the game when you switch to another app.
+- Removed unused audio and artwork.
+
+Please test
+1. Start a new game and check that three different treasure targets appear.
+2. Move, jump onto chairs/tables, push valuables, and hide during owner inspections.
+3. Pause and resume. Return to the menu, close the app, then reopen and resume the saved run.
+4. Switch to another app during gameplay. Returning should show Paused; Resume should continue the same run.
+5. Find and knock down every selected treasure to win; check the items-broken count and total damage in Game Records.
+6. Let the owner catch you and check the separate failure screen.
+7. Listen for a single consistent item-drop sound and no kitten landing sound.
+
+For feedback, include the device model, iOS/iPadOS version, steps to reproduce, and a screenshot or screen recording if possible.

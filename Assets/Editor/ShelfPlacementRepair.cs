@@ -15,21 +15,18 @@ public static class ShelfPlacementRepair
         if(Application.isPlaying)throw new Exception("Exit Play before arranging the shelf");
         var shelf=GameObject.Find("Tripo Shelving Unit");var display=GameObject.Find("Shelf Value Display");
         if(!shelf||!display)throw new Exception("Shelf or collection missing");
-        var frame=shelf.GetComponentsInChildren<MeshFilter>(true).Single(f=>f.name=="Uniform Shelf Frame");
         var wall=GameObject.Find("V2 Right Wall")?.GetComponent<Collider>();
         if(!wall)throw new Exception("Right wall collision is missing");
         // The rear edge nearly meets the solid wall; the front edge remains
         // reachable from the room. Keep one identical footprint on every tier.
         float front=3.04f, back=wall.bounds.min.x-.045f;
         if(back-front<1.05f)throw new Exception("Shelf does not have enough depth for cat and props");
-        var source=AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Settings/LivingRoom/ReferenceShelf/UniformShelfFrame.asset");
-        if(!source)throw new Exception("Original shelf frame mesh is missing");
         var boards=shelf.GetComponentsInChildren<BoxCollider>(true).Where(c=>c.name.StartsWith("Climbable Shelf Platform")).OrderBy(c=>c.bounds.max.y).ToArray();
         if(boards.Length!=4)throw new Exception("Expected four shelves");
         Undo.RegisterFullObjectHierarchyUndo(shelf,"Restore shelf beside cat tree");Undo.RegisterFullObjectHierarchyUndo(display,"Arrange collectibles by value");
-        FitFrameToWall(frame,source,front,back);
-        var footprint=ActualBounds(frame);
-        foreach(var r in shelf.GetComponentsInChildren<Renderer>(true))r.enabled=r.gameObject==frame.gameObject;
+        var footprint=boards[0].bounds;
+        foreach(var r in shelf.GetComponentsInChildren<Renderer>(true))
+            r.enabled=r.name=="Matching Oak Board" || r.name=="Matching Oak Post";
         var report=new List<string>{"Game values, descending from top to bottom, left to right when facing shelf."};
         int boardIndex=0;
         foreach(var board in boards)
@@ -43,8 +40,11 @@ public static class ShelfPlacementRepair
         for(int i=0;i<posts.Length;i++)
         {
             var c=posts[i];var s=c.transform.lossyScale;
-            c.transform.position=new Vector3(i%2==0?front+.04f:back-.08f,footprint.center.y,footprint.center.z+(i<2?-1.66f:1.66f));
-            c.center=Vector3.zero;c.size=new Vector3(.08f/Mathf.Abs(s.x),footprint.size.y/Mathf.Abs(s.y),.035f/Mathf.Abs(s.z));
+            float height=boards[3].bounds.max.y;
+            c.transform.position=new Vector3(i%2==0?front+.04f:back-.08f,height*.5f,footprint.center.z+(i<2?-1.66f:1.66f));
+            c.center=Vector3.zero;c.size=new Vector3(.08f/Mathf.Abs(s.x),height/Mathf.Abs(s.y),.035f/Mathf.Abs(s.z));
+            var oakPost=c.transform.Find("Matching Oak Post");
+            if(oakPost){oakPost.localPosition=c.center;oakPost.localScale=c.size;}
         }
         Physics.SyncTransforms();
         for(int tier=0;tier<3;tier++)
@@ -81,23 +81,6 @@ public static class ShelfPlacementRepair
         }
     }
     static Bounds VisibleBounds(GameObject g){var meshes=g.GetComponentsInChildren<MeshFilter>().Where(f=>f.GetComponent<Renderer>()?.enabled==true).ToArray();var b=ActualBounds(meshes[0]);foreach(var f in meshes.Skip(1))b.Encapsulate(ActualBounds(f));return b;}
-    static void FitFrameToWall(MeshFilter frame,Mesh source,float front,float back)
-    {
-        // Reuse the original imported frame mesh. Scaling its depth avoids
-        // duplicating a very large mesh asset merely to move the rear posts.
-        frame.sharedMesh=source;
-        var tr=frame.transform;
-        var bounds=ActualBounds(frame);
-        float ratio=(back-front-.07f)/bounds.size.x;
-        var axes=new[]{tr.TransformVector(Vector3.right),tr.TransformVector(Vector3.up),tr.TransformVector(Vector3.forward)};
-        int axis=0;
-        for(int i=1;i<3;i++)if(Mathf.Abs(axes[i].x)>Mathf.Abs(axes[axis].x))axis=i;
-        Vector3 scale=tr.localScale;scale[axis]*=ratio;tr.localScale=scale;
-        bounds=ActualBounds(frame);
-        tr.position+=Vector3.right*((front+back-.03f)*.5f-bounds.center.x);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(frame);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(tr);
-    }
     [MenuItem("Catastrophe/Props/Capture Tree Side Shelf")]
     public static void Capture()
     {

@@ -1,0 +1,184 @@
+{
+  "materials": [
+    {
+      "name": "TreasureGold",
+      "color": [
+        0.93,
+        0.58,
+        0.145
+      ],
+      "metallic": 0.72,
+      "smoothness": 0.77
+    },
+    {
+      "name": "TreasureSatinGold",
+      "color": [
+        0.69,
+        0.39,
+        0.085
+      ],
+      "metallic": 0.65,
+      "smoothness": 0.64
+    },
+    {
+      "name": "TreasurePaleGold",
+      "color": [
+        1,
+        0.76,
+        0.3
+      ],
+      "metallic": 0.62,
+      "smoothness": 0.8
+    },
+    {
+      "name": "TreasureIvoryEnamel",
+      "color": [
+        0.96,
+        0.87,
+        0.66
+      ],
+      "metallic": 0.08,
+      "smoothness": 0.72
+    },
+    {
+      "name": "TreasureDialInk",
+      "color": [
+        0.16,
+        0.075,
+        0.025
+      ],
+      "metallic": 0.1,
+      "smoothness": 0.6799999999999999
+    },
+    {
+      "name": "DiamondFacet0",
+      "color": [
+        0.82,
+        0.94,
+        1
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.88
+    },
+    {
+      "name": "DiamondFacet1",
+      "color": [
+        0.27,
+        0.53,
+        0.93
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.88
+    },
+    {
+      "name": "DiamondFacet2",
+      "color": [
+        0.5,
+        0.77,
+        1
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.88
+    },
+    {
+      "name": "DiamondFacet3",
+      "color": [
+        0.98,
+        0.92,
+        0.72
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.88
+    },
+    {
+      "name": "DiamondFacet4",
+      "color": [
+        0.25,
+        0.36,
+        0.73
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.88
+    },
+    {
+      "name": "DiamondFacet5",
+      "color": [
+        0.68,
+        0.61,
+        0.95
+      ],
+      "metallic": 0.28,
+      "smoothness": 0.88
+    },
+    {
+      "name": "RubyFacet0",
+      "color": [
+        0.8,
+        0.025,
+        0.1
+      ],
+      "metallic": 0.25,
+      "smoothness": 0.84
+    },
+    {
+      "name": "RubyFacet1",
+      "color": [
+        0.42,
+        0.005,
+        0.035
+      ],
+      "metallic": 0.25,
+      "smoothness": 0.84
+    },
+    {
+      "name": "RubyFacet2",
+      "color": [
+        0.68,
+        0.01,
+        0.06
+      ],
+      "metallic": 0.25,
+      "smoothness": 0.84
+    },
+    {
+      "name": "RubyFacet3",
+      "color": [
+        0.22,
+        0.002,
+        0.022
+      ],
+      "metallic": 0.25,
+      "smoothness": 0.84
+    },
+    {
+      "name": "RubyFacet4",
+      "color": [
+        0.95,
+        0.14,
+        0.22
+      ],
+      "metallic": 0.25,
+      "smoothness": 0.84
+    },
+    {
+      "name": "TreasureSageLinen",
+      "color": [
+        0.46,
+        0.59,
+        0.31
+      ],
+      "metallic": 0,
+      "smoothness": 0.14
+    },
+    {
+      "name": "TreasureCreamPiping",
+      "color": [
+        0.88,
+        0.83,
+        0.66
+      ],
+      "metallic": 0,
+      "smoothness": 0.21999999999999997
+    }
+  ]
+}

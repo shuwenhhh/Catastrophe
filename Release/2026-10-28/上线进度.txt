@@ -1,0 +1,42 @@
+Catastrophe! Cat Chaos 上线准备 — 2026-10-28
+
+应用：com.shuwen.catastrophe
+App Store Connect：6827034448
+当前线上 TestFlight：0.1.0 (2)，已有内部与外部 kittylover 测试组。
+新构建：1.0 (3)，已从 Unity 成功导出，Xcode 归档中。尚未确认上传成功。
+商店版本：1.0，Prepare for Submission；没有提交正式 App Review。
+
+已经完成
+1. 清理确认未使用的资源，Assets 减少约 9.9 MB，恢复备份在项目外的 CleanupAudit。
+2. 同一种物品掉落音、轻巧推物音、猫咪落地无声，实际 Play Mode 检查通过。
+3. 手机切到后台时自动存档并暂停；返回后等待玩家点 Resume。
+4. 启动进入主菜单、存档覆盖/取消、安全区布局、随机宝藏、存档恢复、胜利记录、被抓流程检查通过。
+5. 关闭未使用的 Unity 引擎诊断开关；项目未启用广告、购买或分析服务。
+6. iOS 每次导出自动写入不使用非豁免加密声明。Xcode 26.6 / iOS SDK 26.5 达到当前最低 SDK 要求。
+7. App Store Connect 已保存英文副标题、Games / Casual / Simulation 分类、宣传文案、介绍、搜索词和审核操作说明；取消错误的 Sign-in required。
+
+距离正式上线的剩余关卡
+A. 新版上传 TestFlight，等待 Apple 处理，并分配到现有测试组；外部测试是否需再次 Beta Review 以 Apple 状态为准。
+B. 用新版在真实 iPhone 和 iPad 上验收：流畅度/发热/内存、触摸按钮、切后台、异常退出后恢复、完整胜败流程。编辑器测试不能替代真机验收。
+C. 补真实游戏截图：大屏 iPhone 与 13 英寸 iPad；当前支持 iPad，所以 iPad 截图也必需。截图捕获工具已准备，尚待解锁后运行与检查。
+D. 提供公开客服邮箱，发布隐私政策和支持页面，将真实有效 URL 填入商店；复核 App Privacy 问卷。草稿见同文件夹。
+E. 确认游戏免费/付费及价格、首发国家/地区，填写年龄分级与内容权利信息。若选择欧盟，完成账户 DSA 身份声明；若选择中国大陆，按 Apple 要求处理相应资质。此类身份/权利声明由账户持有人确认。
+F. 填写审核联系人姓名、电话、邮箱；选择最终构建，提交正式 App Review，审核通过后发布。
+
+需要你决定或完成
+- 解锁 Mac，方便继续检查画面与上传流程。
+- 公开客服邮箱、价格、首发地区（已在聊天中询问）。
+- 确认美术、模型、音乐等素材允许商业使用；目前只能确认随包保留了 Lilita One 字体 OFL 许可，不能替你证明所有素材授权。
+- 审核联系电话，以及账户页面如出现协议/身份认证时本人处理。
+
+验证证据
+Validation/Release20261028/confirmation-play.txt
+Validation/Release20261028/treasures-play.txt
+Validation/CozyFeedback/play.txt
+Logs/Release-1.0-3-archive.log
+
+Apple 官方依据
+https://developer.apple.com/news/upcoming-requirements/?id=04282026a
+https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/
+https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications
+https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/

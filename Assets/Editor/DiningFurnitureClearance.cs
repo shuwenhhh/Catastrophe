@@ -12,6 +12,87 @@ public static class DiningFurnitureClearance
     static readonly string[] ChairNames = { "Chair 01", "Chair 02", "Chair 03" };
     static readonly string[] TableProps = { "MacBook", "Pink Vase", "Cup", "Cup 2", "iPad" };
 
+    [MenuItem("Catastrophe/Collision/Inspect Dining Layout")]
+    public static void InspectLayout()
+    {
+        if (EditorApplication.isPlaying || SceneManager.GetActiveScene().path != ScenePath)
+            throw new InvalidOperationException("Open LivingRoom in Edit Mode first.");
+        var names = new[] { "Table", "Chair 01", "Chair 02", "Chair 03", "Tripo Tv Cabinet", "Tripo Shelving Unit", "Sofa" };
+        var lines = names.Select(name =>
+        {
+            Transform item = FindDiningObject(name);
+            return $"{name}: position={item.position}, scale={item.localScale}, visualBounds={VisualBounds(item)}";
+        }).ToArray();
+        Directory.CreateDirectory("Validation/DiningLayout");
+        File.WriteAllLines("Validation/DiningLayout/before.txt", lines);
+        Debug.Log("DINING_LAYOUT_INSPECTED\n" + string.Join("\n", lines));
+    }
+
+    [MenuItem("Catastrophe/Collision/Center And Grow Dining Set 10 Percent")]
+    public static void CenterAndGrowDiningSet()
+    {
+        if (EditorApplication.isPlaying || SceneManager.GetActiveScene().path != ScenePath)
+            throw new InvalidOperationException("Open LivingRoom in Edit Mode first.");
+        const string marker = "Validation/DiningLayout/centered-10-percent.txt";
+        if (File.Exists(marker)) { Debug.Log("Dining set adjustment already applied; no second scaling."); return; }
+
+        Transform table = FindDiningObject("Table");
+        Bounds oldTable = VisualBounds(table);
+        Transform tv = FindDiningObject("Tripo Tv Cabinet");
+        float oldTvGap = HorizontalGap(VisualBounds(FindDiningObject("Chair 01")), VisualBounds(tv));
+        Vector3 shift = new Vector3(.12f, 0f, .32f);
+        ResizeFromBottom(table, Vector3.one * 1.10f);
+        Bounds scaledTable = VisualBounds(table);
+        Vector3 correction = oldTable.center + shift - scaledTable.center;
+        correction.y = 0f;
+        Undo.RecordObject(table, "Center dining set");
+        table.position += correction;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(table);
+        Bounds newTable = VisualBounds(table);
+        float tabletopRise = newTable.max.y - oldTable.max.y;
+
+        foreach (string name in ChairNames)
+        {
+            Transform chair = FindDiningObject(name);
+            Bounds oldChair = VisualBounds(chair);
+            ResizeFromBottom(chair, Vector3.one * 1.10f);
+            Vector3 target = newTable.center + (oldChair.center - oldTable.center) * 1.10f;
+            Vector3 delta = target - VisualBounds(chair).center;
+            delta.y = 0f;
+            Undo.RecordObject(chair, "Center dining chair");
+            chair.position += delta;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(chair);
+        }
+
+        foreach (string name in TableProps)
+        {
+            Transform prop = FindDiningObject(name);
+            Vector3 oldPosition = prop.position;
+            Vector3 target = newTable.center + (oldPosition - oldTable.center) * 1.10f;
+            target.y = oldPosition.y + tabletopRise;
+            Undo.RecordObject(prop, "Keep item on resized table");
+            prop.position = target;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(prop);
+        }
+
+        float newTvGap = HorizontalGap(VisualBounds(FindDiningObject("Chair 01")), VisualBounds(tv));
+        if (newTvGap < oldTvGap + .10f)
+            throw new InvalidOperationException($"TV clearance did not improve enough: {oldTvGap:F2} -> {newTvGap:F2} m. Undo the dining adjustment before saving.");
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+        Directory.CreateDirectory("Validation/DiningLayout");
+        File.WriteAllText(marker, $"Table {oldTable} -> {newTable}\nTV-to-front-chair horizontal gap {oldTvGap:F3} -> {newTvGap:F3} m\n" +
+            string.Join("\n", ChairNames.Select(name => name + ": " + VisualBounds(FindDiningObject(name)))));
+        Debug.Log("DINING_CENTERED_10_PERCENT\n" + File.ReadAllText(marker));
+    }
+
+    static float HorizontalGap(Bounds a, Bounds b)
+    {
+        float dx = Mathf.Max(0f, Mathf.Max(a.min.x - b.max.x, b.min.x - a.max.x));
+        float dz = Mathf.Max(0f, Mathf.Max(a.min.z - b.max.z, b.min.z - a.max.z));
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
     [MenuItem("Catastrophe/Collision/Increase Dining Size October 24")]
     public static void IncreaseDiningSize()
     {

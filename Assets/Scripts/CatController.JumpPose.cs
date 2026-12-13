@@ -7,21 +7,25 @@ public sealed partial class CatController
     private void UpdateRefinedJumpPose()
     {
         if (!hasRefinedJump) return;
-        if (isJumping)
+        if (jumpPreparing)
+            jumpPosePhase = Mathf.Lerp(0f, .24f,
+                (Time.time - jumpInputStartedAt) / JumpAnticipationDuration);
+        else if (isJumping)
         {
             float elapsed = Time.time - jumpStartedAt;
             float desired;
-            if (elapsed < .10f)
-                desired = Mathf.Lerp(0f, .23f, elapsed / .10f);
-            else if (body.linearVelocity.y > 0f)
-                desired = Mathf.Lerp(.23f, .48f,
+            if (body.linearVelocity.y > 0f)
+                desired = Mathf.Lerp(.24f, .50f,
                     1f - Mathf.Clamp01(body.linearVelocity.y / Mathf.Max(.01f, jumpLaunchSpeed)));
             else
-                desired = Mathf.Lerp(.48f, .79f, Mathf.Clamp01(-body.linearVelocity.y / 2.5f));
-            jumpPosePhase = Mathf.Max(jumpPosePhase, desired);
+                desired = Mathf.Lerp(.50f, .78f, Mathf.Clamp01(-body.linearVelocity.y / 2.4f));
+            // Both paws leave the takeoff pose promptly, even on a held jump.
+            desired = Mathf.Max(desired, Mathf.Lerp(.24f, .35f, elapsed / .12f));
+            jumpPosePhase = Mathf.MoveTowards(jumpPosePhase,
+                Mathf.Max(jumpPosePhase, desired), Time.deltaTime * 2.8f);
         }
         else if (!float.IsNegativeInfinity(jumpLandingAt))
-            jumpPosePhase = Mathf.Lerp(.80f, 1f, (Time.time - jumpLandingAt) / .18f);
+            jumpPosePhase = Mathf.Lerp(.78f, 1f, (Time.time - jumpLandingAt) / .28f);
         else
             jumpPosePhase = 1f;
         animator.SetFloat("JumpPhase", jumpPosePhase);

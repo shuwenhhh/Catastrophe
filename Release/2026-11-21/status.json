@@ -1,0 +1,18 @@
+{
+  "appId": "6827034448",
+  "bundleId": "com.shuwen.catastrophe",
+  "version": "2.0",
+  "build": "4",
+  "unityPreflight": "passed",
+  "unityExport": "passed",
+  "archive": "passed",
+  "signatureVerification": "passed",
+  "upload": "succeeded",
+  "uploadCompletedAt": "2026-11-21T02:10:20-08:00",
+  "appleProcessing": "started_not_yet_verified_complete",
+  "internalGroup": "kittylover",
+  "internalGroupAssignment": "not_verified_web_login_expired",
+  "publicSubmission": "not_submitted",
+  "archiveBackup": "Builds/Archives/Catastrophe-2.0-4.xcarchive.zip",
+  "uploadLog": "Logs/Release-2.0-4-upload.log"
+}

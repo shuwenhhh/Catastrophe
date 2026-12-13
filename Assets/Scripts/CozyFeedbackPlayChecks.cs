@@ -10,8 +10,8 @@ public static class CozyFeedbackPlayChecks
     {
         var manager=AudioManager.I;
         check(manager,"Cozy sound manager exists in actual game");if(!manager)yield break;
-        string[] fields={"pawPush","itemThud","fragileBreak"};
-        string[] names={"PawPush","ItemDrop","PorcelainDrop"};
+        string[] fields={"pawPush","itemThud"};
+        string[] names={"PawPush","ItemDrop"};
         for(int n=0;n<fields.Length;n++)
         {
             var clip=(AudioClip)typeof(AudioManager).GetField(fields[n],BindingFlags.Instance|BindingFlags.NonPublic).GetValue(manager);
@@ -39,7 +39,7 @@ public static class CozyFeedbackPlayChecks
             source.Stop();var drop=MakeItem(new Vector3(31,.8f,30),n==1);bool scored=false;
             drop.OnDestroyed+=v=>scored=true;drop.ActivatePhysics();float deadline=Time.time+2;
             while(!scored&&Time.time<deadline)yield return null;
-            check(scored&&source.isPlaying,(n==0?"Solid":"Porcelain")+" item falling triggers its cute drop sound");
+            check(scored&&source.isPlaying&&source.pitch==1f,(n==0?"Solid":"Porcelain")+" item falling triggers the same shared drop sound at fixed pitch");
             yield return new WaitForSeconds(.8f);UnityEngine.Object.Destroy(drop.gameObject);
         }
         UnityEngine.Object.Destroy(floor);

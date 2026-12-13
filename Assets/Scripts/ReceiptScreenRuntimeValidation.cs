@@ -50,8 +50,8 @@ public sealed class ReceiptScreenRuntimeValidation : MonoBehaviour
         File.WriteAllBytes(Path.Combine(folder,"receipt.png"),image.EncodeToPNG());
         Destroy(image);
         File.WriteAllText(Path.Combine(folder,"report.txt"),
-            flow.State==GameFlowUI.ScreenState.Results&&GameManager.I.Receipt.Count==6&&GameManager.I.DamageAmount==17500
-                ? "PASS real completion-results state, six receipt rows, ¥17,500 total, world frozen. Visual review required.\n"
+            flow.State==GameFlowUI.ScreenState.Results&&GameManager.I.Receipt.Count==6&&GameManager.I.DamageAmount==652
+                ? "PASS real completion-results state, six receipt rows, $652 total, world frozen. Visual review required.\n"
                 : $"FAIL state={flow.State} rows={GameManager.I.Receipt.Count} amount={GameManager.I.DamageAmount}.\n");
 
         for(int i=0;i<SaveKeys.Length;i++)

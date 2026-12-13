@@ -18,7 +18,7 @@ public static class GameSaveStore
     [Serializable] public class Snapshot
     {
         public int version = 1, score, target;
-        public string scene, date, hideName;
+        public string scene, date, hideName, catName;
         public float elapsed, noise, alertRemaining, yaw, pitch;
         // Optional fields preserve v1 compatibility; old alerts migrate to 30s.
         public bool hasPatrolState, patrolInspecting;
@@ -29,8 +29,21 @@ public static class GameSaveStore
         public List<PropState> props = new();
         public List<ReceiptItem> receipt = new();
         public List<string> cups = new();
+        public bool hasTreasureTargets;
+        public List<string> treasureTargets = new();
     }
-    [Serializable] public class Record { public string date, result; public int score; public float seconds; }
+    [Serializable] public class Record
+    {
+        public string date, result;
+        public string currency;
+        public int score;
+        public float seconds;
+        // Added after v1 records shipped. Keep old entries readable without
+        // presenting their missing details as a real zero.
+        public bool hasDetails;
+        public int itemsBroken;
+        public long damageAmount;
+    }
     [Serializable] public class History { public List<Record> records = new(); }
 
     public static string ObjectKey(Transform part)
@@ -62,6 +75,7 @@ public static class GameSaveStore
         var camera = UnityEngine.Object.FindAnyObjectByType<ThirdPersonCamera>();
         var data = new Snapshot {
             scene = SceneManager.GetActiveScene().path, date = DateTime.Now.ToString("yyyy.MM.dd HH:mm"),
+            catName = GameFlowUI.CatName,
             score = GameManager.I.chaosScore, elapsed = GameManager.I.ElapsedTime,
             target = TargetManager.I ? TargetManager.I.SavedTargetIndex : 0,
             cups = TargetManager.I ? TargetManager.I.SavedCups : new List<string>(),
@@ -76,20 +90,43 @@ public static class GameSaveStore
             hideName = cat.SavedHideName, yaw = camera ? camera.OrbitYaw : 0f, pitch = camera ? camera.OrbitPitch : 32f
         };
         foreach (var prop in UnityEngine.Object.FindObjectsByType<Valuable>(FindObjectsSortMode.None)) data.props.Add(prop.CaptureSave());
+        var hunt = UnityEngine.Object.FindAnyObjectByType<TreasureHuntUI>();
+        data.hasTreasureTargets = hunt && hunt.HasActiveHunt;
+        if (data.hasTreasureTargets) data.treasureTargets = hunt.CaptureTargets();
         foreach (var item in GameManager.I.Receipt) data.receipt.Add(new ReceiptItem { name = item.itemName, points = item.points });
         PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data)); PlayerPrefs.Save();
         return true;
     }
-    public static bool Restore()
+    // Share exactly the same read-only preflight with the menu and actual restore.
+    public static bool CanRestore() => TryPrepareRestore(out _, out _, out _);
+
+    static bool TryPrepareRestore(out Snapshot data, out CatController cat, out Dictionary<string, Valuable> props)
     {
-        var data = Read();
-        var cat = UnityEngine.Object.FindAnyObjectByType<CatController>();
-        if (data == null || !cat || !GameManager.I) return false;
-        var props = new Dictionary<string, Valuable>();
+        data = Read();
+        cat = UnityEngine.Object.FindAnyObjectByType<CatController>();
+        props = new Dictionary<string, Valuable>();
+        if (data == null || !cat || !cat.GetComponent<Rigidbody>() || !GameManager.I) return false;
         foreach (var prop in UnityEngine.Object.FindObjectsByType<Valuable>(FindObjectsSortMode.None)) props[ObjectKey(prop.transform)] = prop;
         // Refuse incompatible scene content before changing anything.
-        foreach (var saved in data.props) if (!props.ContainsKey(saved.key)) return false;
+        foreach (var saved in data.props) if (saved == null || string.IsNullOrEmpty(saved.key) || !props.ContainsKey(saved.key)) return false;
+        if (data.hasTreasureTargets && (data.treasureTargets == null || data.treasureTargets.Count == 0 ||
+            data.treasureTargets.Count > TreasureHuntUI.TreasuresPerRun ||
+            new HashSet<string>(data.treasureTargets).Count != data.treasureTargets.Count)) return false;
+        if (data.hasTreasureTargets)
+            foreach (var key in data.treasureTargets) if (key == null || !props.ContainsKey(key)) return false;
+        return true;
+    }
+    public static bool Restore()
+    {
+        if(!TryPrepareRestore(out var data,out var cat,out var props))return false;
+        GameFlowUI.SetCatName(string.IsNullOrWhiteSpace(data.catName) ? "Mimi" : data.catName);
         foreach (var saved in data.props) props[saved.key].RestoreSave(saved);
+        var hunt = UnityEngine.Object.FindAnyObjectByType<TreasureHuntUI>();
+        if (hunt)
+        {
+            if (data.hasTreasureTargets) hunt.RestoreTargets(data.treasureTargets, props);
+            else hunt.StartNewHunt(); // Migrate older saves without reusing already-broken objects.
+        }
         if (cat.IsHidden) cat.ExitHide();
         var body = cat.GetComponent<Rigidbody>();
         body.position = data.position; body.rotation = data.rotation; body.linearVelocity = data.velocity;
@@ -110,10 +147,15 @@ public static class GameSaveStore
         }
         return true;
     }
-    public static void Archive(string result, int score, float seconds)
+    public static void Archive(string result, int score, float seconds, int itemsBroken = -1, long damageAmount = -1)
     {
         var history = ReadHistory();
-        history.records.Insert(0, new Record { date = DateTime.Now.ToString("yyyy.MM.dd HH:mm"), result = result, score = score, seconds = seconds });
+        history.records.Insert(0, new Record {
+            date = DateTime.Now.ToString("yyyy.MM.dd HH:mm"), result = result,
+            score = score, seconds = seconds, hasDetails = itemsBroken >= 0 && damageAmount >= 0,
+            currency = "USD",
+            itemsBroken = Math.Max(0, itemsBroken), damageAmount = Math.Max(0, damageAmount)
+        });
         if (history.records.Count > 10) history.records.RemoveRange(10, history.records.Count - 10);
         PlayerPrefs.SetString(HistoryKey, JsonUtility.ToJson(history)); PlayerPrefs.Save();
     }

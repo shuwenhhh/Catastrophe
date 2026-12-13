@@ -8,12 +8,11 @@ public sealed class AudioManager : MonoBehaviour
 
     [Header("Optional replacement clips")]
     [SerializeField] private AudioClip itemThud;
-    [SerializeField] private AudioClip fragileBreak;
     [SerializeField] private AudioClip pawPush;
     [SerializeField] private AudioClip ownerAlert;
     [SerializeField] private AudioClip hideSuccess;
     [SerializeField] private AudioClip footstep;
-    [SerializeField] private AudioClip landing;
+    [SerializeField] private AudioClip[] jumpSounds;
     [SerializeField] private AudioClip countdownTick;
     [SerializeField] private AudioSource backgroundMusic;
     [SerializeField, Range(0f, 1f)] private float inspectionMusicLevel = .25f;
@@ -24,10 +23,15 @@ public sealed class AudioManager : MonoBehaviour
 
     [Header("Mix")]
     [SerializeField, Range(0f, 1f)] private float effectsVolume = 0.75f;
+    public float EffectsVolume => effectsVolume;
 
     private AudioSource source;
     private AudioSource worldSource;
     private Transform catEmitter;
+    private int lastJumpSoundIndex = -1;
+    private float lastItemDropAt = float.NegativeInfinity;
+    public int JumpSoundCount => jumpSounds?.Length ?? 0;
+    public string LastJumpClipName { get; private set; } = string.Empty;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -75,9 +79,15 @@ public sealed class AudioManager : MonoBehaviour
                 musicBaseVolume * (inspectionMix ? inspectionMusicLevel : 1f), Time.unscaledDeltaTime * 1.5f);
     }
 
-    public void PlayItemThud() => Play(itemThud, 0.62f, Random.Range(0.97f, 1.03f));
-    public void PlayFragileBreak() => Play(fragileBreak, 0.58f, Random.Range(0.98f, 1.02f));
-    public void PlayPawPush() => Play(pawPush, 0.56f, 1f);
+    public void PlayItemThud()
+    {
+        // Several props can hit in the same physics step. Keep one soft impact
+        // instead of stacking identical clips into a much louder crack.
+        if (Time.unscaledTime - lastItemDropAt < .065f) return;
+        lastItemDropAt = Time.unscaledTime;
+        Play(itemThud, .48f, 1f);
+    }
+    public void PlayPawPush() => Play(pawPush, .42f, 1f);
     public void PlayOwnerAlert() => Play(ownerAlert, 0.88f, 1f);
     public void PlayHideSuccess() => Play(hideSuccess, 0.76f, 1f);
 
@@ -86,9 +96,15 @@ public sealed class AudioManager : MonoBehaviour
         PlayAtCat(footstep, 0.20f, Random.Range(0.92f, 1.08f));
     }
 
-    public void PlayLanding()
+    public void PlayJump()
     {
-        PlayAtCat(landing, 0.38f, Random.Range(0.94f, 1.03f));
+        if (jumpSounds == null || jumpSounds.Length == 0) return;
+        int index = Random.Range(0, jumpSounds.Length);
+        if (jumpSounds.Length > 1 && index == lastJumpSoundIndex)
+            index = (index + Random.Range(1, jumpSounds.Length)) % jumpSounds.Length;
+        lastJumpSoundIndex = index;
+        LastJumpClipName = jumpSounds[index] ? jumpSounds[index].name : string.Empty;
+        PlayAtCat(jumpSounds[index], .34f, Random.Range(.96f, 1.045f));
     }
 
     private void Play(AudioClip clip, float relativeVolume, float pitch)
@@ -121,8 +137,13 @@ public sealed class AudioManager : MonoBehaviour
     private void CreatePlaceholderClips()
     {
         if(!itemThud)itemThud=CozyCatSoundDesign.LoadOrCreate(CozyCatSoundDesign.Effect.ItemDrop);
-        if(!fragileBreak)fragileBreak=CozyCatSoundDesign.LoadOrCreate(CozyCatSoundDesign.Effect.PorcelainDrop);
         if(!pawPush)pawPush=CozyCatSoundDesign.LoadOrCreate(CozyCatSoundDesign.Effect.PawPush);
+        if(jumpSounds==null||jumpSounds.Length==0)
+        {
+            // Selected take: the short, rising "mrrp".
+            AudioClip selectedJump = Resources.Load<AudioClip>("Audio/CuteJumps/Jump_Mrrp_01");
+            jumpSounds = selectedJump ? new[] { selectedJump } : System.Array.Empty<AudioClip>();
+        }
         countdownTick ??= CreateClip("Soft countdown pluck", .22f, (time, random) =>
         {
             float attack = Mathf.Clamp01(time / .012f);
@@ -146,12 +167,6 @@ public sealed class AudioManager : MonoBehaviour
             float envelope = Mathf.Exp(-time * 42f);
             float pad = Mathf.Sin(time * 2f * Mathf.PI * 145f) * 0.22f;
             return (pad + random * 0.11f) * envelope;
-        });
-        landing ??= CreateClip("Placeholder - soft landing poof", 0.20f, (time, random) =>
-        {
-            float envelope = Mathf.Exp(-time * 19f);
-            float body = Mathf.Sin(time * 2f * Mathf.PI * 92f) * 0.36f;
-            return (body + random * 0.17f) * envelope;
         });
     }
 

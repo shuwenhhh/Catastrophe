@@ -22,10 +22,10 @@ public sealed class TargetManager : MonoBehaviour
 
     private static readonly string[] TargetPrompts =
     {
-        "目标 1/4：把平板推下桌",
-        "目标 2/4：推倒两个杯子",
-        "目标 3/4：打碎一个易碎品",
-        "目标 4/4：达到 100 CHAOS"
+        "1/4: Knock the tablet off the table",
+        "2/4: Knock over two cups",
+        "3/4: Break a fragile item",
+        "4/4: Reach 100 chaos points"
     };
 
     private readonly List<Valuable> observedValuables = new List<Valuable>();
@@ -161,6 +161,9 @@ public sealed class TargetManager : MonoBehaviour
 
     public void CompleteTarget(string targetId)
     {
+        // Random treasure objectives now own victory. Keep legacy progress
+        // readable for old saves, but never run a second completion path.
+        if (FindAnyObjectByType<TreasureHuntUI>()) return;
         if (levelComplete || !string.Equals(targetId, CurrentTargetId, StringComparison.OrdinalIgnoreCase))
             return;
 
@@ -168,7 +171,7 @@ public sealed class TargetManager : MonoBehaviour
         if (targetIndex >= TargetIds.Length)
         {
             levelComplete = true;
-            currentPrompt = "目标全部完成！";
+            currentPrompt = "All challenges complete!";
             RaiseTargetChanged(currentPrompt);
             GameManager.I?.OnLevelComplete();
             return;

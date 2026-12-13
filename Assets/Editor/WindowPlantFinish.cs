@@ -88,15 +88,29 @@ public static class WindowPlantFinish
         return material;
     }
 
-    private static Mesh VaseMesh()
+    [MenuItem("Catastrophe/Window Nook/Repair Closed Porcelain Bottom")]
+    public static void RepairBottom()
+    {
+        if(Application.isPlaying)throw new InvalidOperationException("Stop Play first.");
+        VaseMesh(true);
+        AssetDatabase.SaveAssets();
+        Debug.Log("WINDOW_POT_BOTTOM_REPAIRED: closed ceramic underside and recessed foot; shared mesh updated without changing scene, physics or saves.");
+    }
+
+    private static Mesh VaseMesh(bool rebuild = false)
     {
         const string path = Folder + "/WindowPorcelainVase.asset";
         Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if (existing != null) return existing;
-        const int sides = 40;
+        if (existing != null && !rebuild) return existing;
+        const int sides = 64;
         // Normalized pottery profile: tapered foot, rounded shoulder, rolled rim,
         // and a short inset inner wall, rather than a solid cylinder.
         Vector2[] profile = {
+            // Close the outside bottom too. The previous profile started at
+            // the outer foot, leaving a hole through to the green source pot.
+            // A slightly lower recessed base covers that source mesh underside.
+            new(0f, -.065f), new(.60f, -.065f), new(.65f, -.09f),
+            new(.73f, -.09f),
             new(.76f, 0f), new(.87f, .07f), new(.97f, .70f),
             new(1f, .88f), new(1.02f, .95f), new(.97f, 1f),
             new(.88f, .97f), new(.84f, .76f), new(.80f, .14f), new(0f, .14f)
@@ -119,12 +133,16 @@ public static class WindowPlantFinish
                 triangles[t++] = a; triangles[t++] = c; triangles[t++] = b;
                 triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
             }
-        Mesh mesh = new Mesh { name = "Window Porcelain Vase" };
+        // Keep the asset GUID, so authored scene, prefab and restored saves all
+        // receive the fix without replacing the plant or its collider.
+        Mesh mesh = existing != null ? existing : new Mesh { name = "Window Porcelain Vase" };
+        mesh.Clear();
         mesh.vertices = vertices;
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        AssetDatabase.CreateAsset(mesh, path);
+        if(existing == null)AssetDatabase.CreateAsset(mesh, path);
+        else EditorUtility.SetDirty(mesh);
         return mesh;
     }
 }

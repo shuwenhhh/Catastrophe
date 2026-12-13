@@ -319,10 +319,14 @@ public sealed class OrbitCameraPlayValidation : MonoBehaviour
         yield return Drag(new Vector2(.5f, .65f), new Vector2(.5f, .30f), .5f);
         Check(orbit.OrbitPitch < 10f && !TableBlocksView(table), "Player can still drag down to look underneath table");
         Capture("under-table-manually-lowered");
-        Fixture(new Vector3(-.55f, .225f, -1.55f), 0f);
+        Fixture(new Vector3(-2.60f, .225f, -1.20f), 0f);
+        orbit.RestoreView(120f, defaultPitch);
         yield return new WaitForSeconds(.4f);
         Capture("new-game-default");
-        Check(Mathf.Abs(orbit.OrbitPitch - defaultPitch) < .1f, "Fresh initialization uses the new default pitch");
+        Check(Mathf.Abs(orbit.OrbitPitch - defaultPitch) < .1f &&
+            Mathf.Abs(Mathf.DeltaAngle(orbit.OrbitYaw, 120f)) < .1f,
+            "New game uses the open-side camera angle and default pitch");
+        CheckFraming("new-game-default");
     }
 
     bool TableBlocksView(GameObject table)

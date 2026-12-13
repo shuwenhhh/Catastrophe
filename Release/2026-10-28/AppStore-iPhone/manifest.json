@@ -1,0 +1,34 @@
+[
+  {
+    "file": "01-tiny-paws.png",
+    "width": 2868,
+    "height": 1320,
+    "source": "iPhone-02-mischief.png",
+    "title": "Tiny paws. Big trouble.",
+    "notes": "Real Unity Play Mode capture, composed with typography. Capture camera staged for framing; no scene saved and no app feature added."
+  },
+  {
+    "file": "02-treasure-hunt.png",
+    "width": 2868,
+    "height": 1320,
+    "source": "iPhone-03-treasures.png",
+    "title": "Find it. Topple it.",
+    "notes": "Real Unity Play Mode capture, composed with typography. Capture camera staged for framing; no scene saved and no app feature added."
+  },
+  {
+    "file": "03-hide.png",
+    "width": 2868,
+    "height": 1320,
+    "source": "iPhone-04-inspection.png",
+    "title": "Uh-oh. Time to hide!",
+    "notes": "Real Unity Play Mode capture, composed with typography. Capture camera staged for framing; no scene saved and no app feature added."
+  },
+  {
+    "file": "04-victory.png",
+    "width": 2868,
+    "height": 1320,
+    "source": "iPhone-05-victory.png",
+    "title": "All found. You win!",
+    "notes": "Real Unity Play Mode capture, composed with typography. Capture camera staged for framing; no scene saved and no app feature added."
+  }
+]

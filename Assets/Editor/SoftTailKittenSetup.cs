@@ -10,9 +10,14 @@ public static class SoftTailKittenSetup
     [MenuItem("Catastrophe/Install Soft Tail Kitten")]
     public static void Install()
     {
+        InstallModel(File.Exists("Assets/Art/SmoothKitten3D/RumpRepair/SmoothKitten3D_RumpRepair.fbx")
+            ? "Assets/Art/SmoothKitten3D/RumpRepair/SmoothKitten3D_RumpRepair.fbx" : Model);
+    }
+    public static void InstallModel(string model)
+    {
         if(Application.isPlaying)throw new Exception("Exit Play Mode first");
-        AssetDatabase.ImportAsset(Model,ImportAssetOptions.ForceSynchronousImport);
-        var importer=(ModelImporter)AssetImporter.GetAtPath(Model);
+        AssetDatabase.ImportAsset(model,ImportAssetOptions.ForceSynchronousImport);
+        var importer=(ModelImporter)AssetImporter.GetAtPath(model);
         importer.animationType=ModelImporterAnimationType.Generic;importer.materialImportMode=ModelImporterMaterialImportMode.None;importer.SaveAndReimport();
         var root=PrefabUtility.LoadPrefabContents(Prefab);
         try
@@ -20,7 +25,7 @@ public static class SoftTailKittenSetup
             var old=root.transform.Find("Rigged Model");
             var material=old.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial;
             var controller=old.GetComponentInChildren<Animator>().runtimeAnimatorController;
-            var next=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Model),root.scene);
+            var next=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model),root.scene);
             next.name="Rigged Model";next.transform.SetParent(root.transform,false);
             next.transform.localPosition=old.localPosition;next.transform.localRotation=old.localRotation;next.transform.localScale=old.localScale;
             var brows=old.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="White eyebrow dots");

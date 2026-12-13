@@ -7,7 +7,15 @@ public sealed class HideSpot : MonoBehaviour
     [SerializeField] private string displayName = "Hide spot";
     private readonly HashSet<Collider> catContacts = new HashSet<Collider>();
 
-    public string DisplayName => displayName;
+    // Legacy scene instances still contain localized labels. Keep their
+    // serialized names (and save identities) intact while exposing English.
+    public string DisplayName => displayName switch
+    {
+        "纸箱" => "Cardboard Box",
+        "窗帘后" or "窗帘后面" => "Behind Curtain",
+        "猫爬架小窝" => "Cat Tree Cubby",
+        _ => displayName
+    };
     [SerializeField] private Transform hideAnchor;
     [SerializeField] private Transform exitAnchor;
     public Transform HideAnchor => hideAnchor;

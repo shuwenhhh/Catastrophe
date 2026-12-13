@@ -1,0 +1,36 @@
+{
+  "appId": "6827034448",
+  "bundleId": "com.shuwen.catastrophe",
+  "version": "1.0",
+  "build": "3",
+  "unityExport": "passed",
+  "archive": "passed",
+  "upload": "succeeded",
+  "publicSubmission": "not_submitted",
+  "deviceQA": "pending",
+  "screenshots": "pending_mac_unlock",
+  "storeMetadataSaved": [
+    "subtitle",
+    "category",
+    "subcategories",
+    "promotionalText",
+    "description",
+    "keywords",
+    "reviewNotes",
+    "signInNotRequired"
+  ],
+  "staging": "/private/tmp/catastrophe-testflight-1.0-3",
+  "signatureVerification": "passed",
+  "archivePath": "/private/tmp/catastrophe-testflight-1.0-3/Catastrophe-1.0-3.xcarchive",
+  "archiveBackup": "Builds/Archives/Catastrophe-1.0-3.xcarchive.zip",
+  "uploadCompletedAt": "2026-10-28T07:22:03-07:00",
+  "testFlight": "Testing (internal kittylover group)",
+  "uploadWarnings": [
+    "UnityRuntime.framework generated stub has no matching dSYM; upload succeeded."
+  ],
+  "internalGroup": "kittylover",
+  "buildId": "ac85e412-fdd1-4e63-8300-10eee0b712d8",
+  "testNotes": "saved",
+  "externalGroup": "awaiting explicit approval after automatic review rejected external distribution",
+  "deviceInstall": "App Store Connect reports internal tester installed 1.0 (3)"
+}

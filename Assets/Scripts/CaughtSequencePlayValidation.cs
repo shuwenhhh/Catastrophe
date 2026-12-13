@@ -146,8 +146,8 @@ public sealed class CaughtSequencePlayValidation : MonoBehaviour
         Check(Time.timeScale==0f&&!GameFlowUI.GameplayInputEnabled,"Caught screen freezes world physics and gameplay input");
         Check(flow.CaughtVisible&&flow.CaughtFrame==0&&!flow.CaughtActionsVisible,"Caught animation starts at first frame; buttons wait");
         Check(!Object.FindAnyObjectByType<ChaosJuiceUI>().GirlVisible,"Inspection portrait is not stacked over caught illustration");
-        Check(flow.CaughtItems==expectedItems&&flow.CaughtDamage==expectedAmount&&expectedAmount==1800L,
-            "Result uses actual 2 items / ¥1,800, not the reference's baked 12 / $280");
+        Check(flow.CaughtItems==expectedItems&&flow.CaughtDamage==expectedAmount&&expectedAmount==30L,
+            "Result uses actual 2 items / $30, not the reference's baked example");
         yield return Capture("02-caught-grab");
         deadline=Time.realtimeSinceStartup+4f;
         while(flow.CaughtFrame<1&&Time.realtimeSinceStartup<deadline)yield return null;

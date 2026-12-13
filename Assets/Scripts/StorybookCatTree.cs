@@ -16,7 +16,7 @@ public sealed class StorybookCatTree : MonoBehaviour
         var trigger = spot.AddComponent<BoxCollider>();
         trigger.size = new Vector3(.75f, .75f, .78f);
         var hide = spot.AddComponent<HideSpot>();
-        hide.Configure("猫爬架小窝");
+        hide.Configure("Cat Tree Cubby");
         hide.SetAnchors(insideAnchor, exitAnchor);
     }
 }

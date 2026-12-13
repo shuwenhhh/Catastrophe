@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 /// <summary>Owns the main menu, pause state and both end-of-run panels.</summary>
 public sealed partial class GameFlowUI : MonoBehaviour
 {
-    public enum ScreenState { MainMenu, Playing, Paused, Results, Failure }
+    public enum ScreenState { MainMenu, Playing, Paused, Results, Failure, TreasureVictory }
 
     private const string HighScoreKey = "Catastrophe.HighScore";
     private static bool autoStartNextLoad;
@@ -47,12 +47,20 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
     private void Update()
     {
+        UpdateMainMenuMusic();
+        UpdateMenuFeedback();
+        UpdateCoverMotion();
+        UpdateCatNamingMotion();
         if (State == ScreenState.Playing && runActive && Time.unscaledTime >= nextAutosave)
         {
             GameSaveStore.Capture(); nextAutosave = Time.unscaledTime + 15f;
         }
         if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
             return;
+        if(State==ScreenState.MainMenu&&namingCat){CancelCatNaming();return;}
+        if(State==ScreenState.MainMenu&&confirmingNew){CancelNewFromCover();return;}
+        if(State==ScreenState.MainMenu&&showingRules){showingRules=false;return;}
+        if(State==ScreenState.MainMenu&&showingRecords){showingRecords=false;return;}
         if (State == ScreenState.Playing)
             SetState(ScreenState.Paused);
         else if (State == ScreenState.Paused)
@@ -62,13 +70,24 @@ public sealed partial class GameFlowUI : MonoBehaviour
     public void BeginGame()
     {
         GameManager.I?.BeginRun();
+        FindAnyObjectByType<TreasureHuntUI>()?.StartNewHunt();
         OwnerAlert.I?.BeginRun();
         runActive = true;
         nextAutosave = Time.unscaledTime + 15f;
         SetState(ScreenState.Playing);
+        FindAnyObjectByType<NewPlayerTutorial>()?.BeginIfNeeded();
     }
 
     public void ResumeGame() => SetState(ScreenState.Playing);
+
+    public bool ResumeSavedGame()
+    {
+        if (!GameSaveStore.Restore()) return false;
+        runActive = true;
+        nextAutosave = Time.unscaledTime + 15f;
+        ResumeGame();
+        return true;
+    }
 
     public void TogglePause()
     {
@@ -78,7 +97,6 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
     public void RestartGame()
     {
-        if (runActive) GameSaveStore.Archive("重新开始", GameManager.I.chaosScore, GameManager.I.ElapsedTime);
         GameSaveStore.ClearResume(); runActive = false;
         autoStartNextLoad = true;
         Time.timeScale = 1f;
@@ -95,38 +113,65 @@ public sealed partial class GameFlowUI : MonoBehaviour
     }
 
     private void ShowMainMenu() => SetState(ScreenState.MainMenu);
-    private void ShowCompletionResults() { FinishRun("完成挑战"); SetState(ScreenState.Results); }
+    public void ShowTreasureVictory()
+    {
+        if(State!=ScreenState.Playing)return;
+        GameManager.I?.FinishTreasureHunt();
+        FinishRun("All treasures found");
+        SetState(ScreenState.TreasureVictory);
+        FindAnyObjectByType<TreasureHuntUI>()?.GetComponent<TreasureCompletionSound>()?.Stop();
+        var victorySound=GetComponent<TreasureVictorySound>();
+        if(!victorySound)victorySound=gameObject.AddComponent<TreasureVictorySound>();
+        victorySound.Play();
+    }
+    private void ShowCompletionResults() { if(State==ScreenState.TreasureVictory)return; FinishRun("Challenge complete"); SetState(ScreenState.Results); }
     private void ShowFailure()
     {
-        if (State == ScreenState.Failure) return;
-        FinishRun("被主人发现");
+        if (State == ScreenState.Failure || State == ScreenState.TreasureVictory) return;
+        FinishRun("Caught by owner");
         StartCaughtPresentation();
         SetState(ScreenState.Failure);
+        var caughtSound=GetComponent<CaughtSoundFeedback>();
+        if(!caughtSound)caughtSound=gameObject.AddComponent<CaughtSoundFeedback>();
+        caughtSound.Play();
     }
     private void FinishRun(string result)
     {
-        if (runActive) GameSaveStore.Archive(result, GameManager.I.chaosScore, GameManager.I.ElapsedTime);
+        if (runActive && GameManager.I)
+            GameSaveStore.Archive(result, GameManager.I.chaosScore, GameManager.I.ElapsedTime,
+                GameManager.I.Receipt.Count, GameManager.I.DamageAmount);
         runActive = false; GameSaveStore.ClearResume();
     }
-    private void OnApplicationPause(bool paused) { if (paused && runActive) GameSaveStore.Capture(); }
+    private void OnApplicationPause(bool paused)
+    {
+        if (!paused || !runActive) return;
+        // A phone interruption must not resume an owner inspection behind the player.
+        if (State == ScreenState.Playing) SetState(ScreenState.Paused);
+        else GameSaveStore.Capture();
+    }
     private void OnApplicationQuit() { if (runActive) GameSaveStore.Capture(); }
 
     private void SetState(ScreenState state)
     {
         if (state == ScreenState.Paused && runActive) GameSaveStore.Capture();
         State = state;
-        if (coverCanvas) coverCanvas.enabled = state == ScreenState.MainMenu;
+        SetMainMenuMusicState(state);
+        if(state==ScreenState.MainMenu)RefreshMenuData();
+        if (state == ScreenState.Paused) pauseOpenedAt = Time.unscaledTime;
+        if (coverCanvas) coverCanvas.enabled = state == ScreenState.MainMenu && !namingCat;
+        if (catNamingCanvas) catNamingCanvas.enabled = state == ScreenState.MainMenu && namingCat;
         Time.timeScale = state == ScreenState.Playing ? 1f : 0f;
         AudioListener.pause = state == ScreenState.Paused;
     }
 
     private void OnGUI()
     {
-        if (State == ScreenState.Playing)
+        if (State == ScreenState.Playing || State == ScreenState.TreasureVictory)
             return;
 
         SetupStyles();
         if (State == ScreenState.MainMenu) { DrawCoverMenu(); return; }
+        if (State == ScreenState.Paused) { DrawCutePause(); return; }
         if (State == ScreenState.Failure && CaughtArtworkLoaded) { DrawCaughtScreen(); return; }
         float scale = Mathf.Clamp(Screen.height / 1080f, 0.75f, 2f);
         Matrix4x4 oldMatrix = GUI.matrix;
@@ -139,19 +184,10 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
         switch (State)
         {
-            case ScreenState.Paused: DrawPause(width, height); break;
             case ScreenState.Results: DrawCompletionResults(width, height); break;
             case ScreenState.Failure: DrawFailure(width, height); break;
         }
         GUI.matrix = oldMatrix;
-    }
-
-    private void DrawPause(float width, float height)
-    {
-        DrawPanel(width, height, "暂停一下", out Rect panel);
-        if (WarmButton(new Rect(panel.x + 80f, panel.y + 105f, panel.width - 160f, 48f), "继续游戏")) ResumeGame();
-        if (WarmButton(new Rect(panel.x + 80f, panel.y + 165f, panel.width - 160f, 48f), "重新开始")) RestartGame();
-        if (WarmButton(new Rect(panel.x + 80f, panel.y + 225f, panel.width - 160f, 48f), "返回主菜单")) ReturnToMainMenu();
     }
 
     private void DrawCompletionResults(float width, float height)
@@ -188,7 +224,7 @@ public sealed partial class GameFlowUI : MonoBehaviour
                 if (rowY + 34f > list.yMax - 10f) break;
                 string dots = new string('·', Mathf.Clamp(24 - entry.itemName.Length, 4, 24));
                 GUI.Label(new Rect(list.x + 24f, rowY, list.width - 48f, 32f),
-                    $"{entry.itemName}  {dots}  ¥{entry.points * 100:N0}", resultRowStyle);
+                    $"{entry.itemName}  {dots}  ${GameManager.UsdValue(entry.points, entry.itemName):N0}", resultRowStyle);
                 rowY += 36f; shown++;
             }
             if (shown < GameManager.I.Receipt.Count)
@@ -201,7 +237,7 @@ public sealed partial class GameFlowUI : MonoBehaviour
         Rect items = new Rect(list.x, statsY, statWidth, 104f);
         Rect damage = new Rect(items.xMax + gap, statsY, statWidth, 104f);
         DrawResultStat(items, "ITEMS BROKEN", GameManager.I != null ? GameManager.I.Receipt.Count.ToString() : "0");
-        DrawResultStat(damage, "TOTAL DAMAGE", GameManager.I != null ? $"¥{GameManager.I.DamageAmount:N0}" : "¥0");
+        DrawResultStat(damage, "TOTAL DAMAGE", GameManager.I != null ? $"${GameManager.I.DamageAmount:N0}" : "$0");
 
         Rect again = new Rect(panel.x + 38f, panel.yMax - 88f, (panel.width - 90f) * .61f, 58f);
         Rect home = new Rect(again.xMax + 14f, again.y, panel.xMax - 38f - again.xMax - 14f, 58f);
@@ -246,12 +282,12 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
     private void DrawFailure(float width, float height)
     {
-        DrawPanel(width, height, "被发现了！", out Rect panel);
+        DrawPanel(width, height, CaughtTitle, out Rect panel);
         int score = GameManager.I != null ? GameManager.I.chaosScore : 0;
         GUI.Label(new Rect(panel.x, panel.y + 95f, panel.width, 65f),
-            $"本次 Chaos score  {score}\n历史最高  {PlayerPrefs.GetInt(HighScoreKey, 0)}", bodyStyle);
-        if (WarmButton(new Rect(panel.x + 60f, panel.y + 190f, panel.width - 120f, 50f), "再试一次")) RestartGame();
-        if (WarmButton(new Rect(panel.x + 60f, panel.y + 252f, panel.width - 120f, 50f), "返回主菜单")) ReturnToMainMenu();
+            $"Chaos Score  {score}\nBest Score  {PlayerPrefs.GetInt(HighScoreKey, 0)}", bodyStyle);
+        if (WarmButton(new Rect(panel.x + 60f, panel.y + 190f, panel.width - 120f, 50f), "Play Again")) RestartGame();
+        if (WarmButton(new Rect(panel.x + 60f, panel.y + 252f, panel.width - 120f, 50f), "Main Menu")) ReturnToMainMenu();
     }
 
     private void DrawPanel(float width, float height, string title, out Rect panel)
@@ -260,7 +296,11 @@ public sealed partial class GameFlowUI : MonoBehaviour
         GUI.color = new Color(0.38f, 0.19f, 0.10f, 0.98f);
         GUI.Box(panel, GUIContent.none);
         GUI.color = Color.white;
+        int originalSize = titleStyle.fontSize;
+        while (titleStyle.fontSize > 22 && titleStyle.CalcSize(new GUIContent(title)).x > panel.width - 30f)
+            titleStyle.fontSize--;
         GUI.Label(new Rect(panel.x, panel.y + 25f, panel.width, 58f), title, titleStyle);
+        titleStyle.fontSize = originalSize;
     }
 
     private bool WarmButton(Rect rect, string text) => GUI.Button(rect, text, buttonStyle);
@@ -275,6 +315,10 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        ReleaseMainMenuMusic();
+        ReleaseMenuFeedback();
+        ReleaseCoverMotion();
+        if(restartMark)Destroy(restartMark);
         ReleaseCaughtArtwork();
         Time.timeScale = 1f;
         AudioListener.pause = false;

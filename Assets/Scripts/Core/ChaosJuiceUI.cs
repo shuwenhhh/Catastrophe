@@ -8,11 +8,12 @@ public sealed class ChaosJuiceUI : MonoBehaviour
     static readonly Color Cream = new(1f,.97f,.89f,.98f);
     static readonly Color Orange = new(1f,.65f,.20f);
     Canvas canvas;
-    RectTransform root, amountPanel, noisePanel, timerPanel;
+    RectTransform root, amountPanel, noisePanel, timerPanel, searchPanel;
     Texture2D girlFrames, noiseTexture;
+    readonly Texture2D[] circularGirlFrames = new Texture2D[3];
     RawImage girlPortrait;
-    Text amountText, noiseText, timerText;
-    Image noiseFill, countdownRing;
+    Text amountText, noiseText, timerText, searchSeconds;
+    Image noiseFill, countdownRing, searchRing;
     Sprite round, circle;
     Font font;
     public bool GirlArtworkLoaded => girlFrames != null;
@@ -38,7 +39,7 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         Graphic("Coin", coin.transform, new Rect(3,3,42,42), circle, new Color(1f,.75f,.28f));
         Label("Coin mark", coin.transform, new Rect(0,0,48,48), "$", 29, Cocoa, TextAnchor.MiddleCenter);
         Label("Amount caption", amountPanel, new Rect(76,9,200,23), "TOTAL DAMAGE", 18, Cocoa);
-        amountText = Label("Amount", amountPanel, new Rect(76,31,198,39), "¥0", 32, Cocoa);
+        amountText = Label("Amount", amountPanel, new Rect(76,31,198,39), "$0", 32, Cocoa);
         noisePanel = Panel("Noise", root, new Rect(0,0,356,78));
         var icon = new GameObject("Approved noise paw",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage)).GetComponent<RawImage>();
         icon.transform.SetParent(noisePanel,false); icon.texture = noiseTexture; icon.raycastTarget = false;
@@ -58,8 +59,23 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         countdownRing.fillOrigin=2;countdownRing.fillClockwise=true;
         Graphic("Timer centre",timerPanel,new Rect(15,15,74,74),circle,Cream);
         timerText=Label("Seconds",timerPanel,new Rect(15,18,74,65),"5s",39,Cocoa,TextAnchor.MiddleCenter);
+        searchPanel=Rect("Owner searching",root);
+        Graphic("Portrait border",searchPanel,new Rect(22,0,126,126),circle,Cocoa);
+        Graphic("Portrait cream",searchPanel,new Rect(25,3,120,120),circle,Cream);
+        Graphic("Search track",searchPanel,new Rect(28,6,114,114),circle,new Color(.97f,.86f,.76f));
+        searchRing=Graphic("Search progress",searchPanel,new Rect(28,6,114,114),circle,new Color(.98f,.49f,.32f));
+        searchRing.type=Image.Type.Filled;searchRing.fillMethod=Image.FillMethod.Radial360;
+        searchRing.fillOrigin=2;searchRing.fillClockwise=true;
         girlPortrait=new GameObject("Girl frames",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage)).GetComponent<RawImage>();
-        girlPortrait.transform.SetParent(root,false);girlPortrait.texture=girlFrames;girlPortrait.raycastTarget=false;
+        girlPortrait.transform.SetParent(searchPanel,false);girlPortrait.raycastTarget=false;
+        Place(girlPortrait.rectTransform,new Rect(36,14,98,98));
+        if(girlFrames && girlFrames.isReadable)
+            for(int frame=0;frame<3;frame++) circularGirlFrames[frame]=CircularPortrait(frame);
+        var badge=Graphic("Seconds badge",searchPanel,new Rect(118,96,43,43),circle,Orange);
+        Graphic("Badge cream",badge.transform,new Rect(2,2,39,39),circle,Cream);
+        searchSeconds=Label("Search seconds",badge.transform,new Rect(0,0,43,43),"3s",19,Cocoa,TextAnchor.MiddleCenter);
+        var caption=Panel("Search caption",searchPanel,new Rect(10,137,150,36));
+        Label("Search status",caption,new Rect(7,1,136,33),"Searching...",17,Cocoa,TextAnchor.MiddleCenter);
         canvas.enabled=false;
     }
     void LateUpdate()
@@ -69,8 +85,8 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         if(!canvas.enabled)return;
         HudLayout(new Vector2(Screen.width,Screen.height),Screen.safeArea,out float scale,out Rect amount,out Rect noise,out Rect timer,out Rect portrait);
         root.localScale=new Vector3(scale,scale,1f);
-        Place(amountPanel,amount);Place(noisePanel,noise);Place(timerPanel,timer);
-        amountText.text = "¥" + (GameManager.I ? GameManager.I.DamageAmount : 0L).ToString("N0");
+        Place(amountPanel,amount);Place(noisePanel,noise);Place(timerPanel,timer);Place(searchPanel,portrait);
+        amountText.text = "$" + (GameManager.I ? GameManager.I.DamageAmount : 0L).ToString("N0");
         float value=NoiseManager.I?NoiseManager.I.noise:0f;
         noiseText.text=Mathf.CeilToInt(value)+" / 100";
         noiseFill.fillAmount=value/100f;
@@ -80,11 +96,14 @@ public sealed class ChaosJuiceUI : MonoBehaviour
             timerText.text=Mathf.CeilToInt(OwnerAlert.I.SecondsRemaining)+"s";
             countdownRing.fillAmount=OwnerAlert.I.SecondsRemaining/OwnerAlert.WarningDuration;
         }
-        girlPortrait.enabled=GirlVisible;
+        searchPanel.gameObject.SetActive(GirlVisible);
         if(GirlVisible)
         {
-            Place(girlPortrait.rectTransform,portrait);
-            girlPortrait.uvRect=new Rect(OwnerAlert.I.InspectionFrame/3f,0,1f/3f,1);
+            int frame=OwnerAlert.I.InspectionFrame;
+            girlPortrait.texture=circularGirlFrames[frame] ? circularGirlFrames[frame] : girlFrames;
+            girlPortrait.uvRect=circularGirlFrames[frame] ? new Rect(0,0,1,1) : new Rect(frame/3f,0,1f/3f,1);
+            searchSeconds.text=Mathf.CeilToInt(OwnerAlert.I.SecondsRemaining)+"s";
+            searchRing.fillAmount=Mathf.Clamp01(OwnerAlert.I.SecondsRemaining/OwnerAlert.InspectionDuration);
         }
     }
     void OnDisable(){if(canvas)canvas.enabled=false;}
@@ -97,7 +116,7 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         amount=new Rect(left,top,285,78);
         noise=new Rect(right-356,top,356,78);
         timer=new Rect((amount.xMax+noise.xMin)*.5f-52,top,104,104);
-        portrait=new Rect(timer.center.x-85,timer.yMax+10,170,170);
+        portrait=new Rect(timer.center.x-85,top,170,173);
     }
     public static void Layout(Vector2 screen,Rect safe,out float scale,out Rect amount,out Rect timer,out Rect portrait)
     { HudLayout(screen,safe,out scale,out amount,out _,out timer,out portrait); }
@@ -144,8 +163,23 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         return Sprite.Create(tex,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,
             disc?Vector4.zero:new Vector4(26,26,26,26));
     }
+    Texture2D CircularPortrait(int frame)
+    {
+        const int size=192;
+        var tex=new Texture2D(size,size,TextureFormat.RGBA32,false){name="Girl search portrait " + frame,filterMode=FilterMode.Bilinear};
+        var pixels=new Color[size*size];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+        {
+            float u=(x+.5f)/size,v=(y+.5f)/size;
+            float edge=Mathf.Clamp01((.5f-Vector2.Distance(new Vector2(u,v),new Vector2(.5f,.5f)))*size);
+            Color sample=girlFrames.GetPixelBilinear((frame+u)/3f,v);
+            sample.a*=edge;pixels[y*size+x]=sample;
+        }
+        tex.SetPixels(pixels);tex.Apply(false,true);return tex;
+    }
     void OnDestroy()
     {
+        foreach(var texture in circularGirlFrames) if(texture) Destroy(texture);
         if(round){Destroy(round.texture);Destroy(round);}
         if(circle){Destroy(circle.texture);Destroy(circle);}
     }

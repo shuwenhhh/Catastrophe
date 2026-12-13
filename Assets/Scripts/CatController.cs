@@ -7,9 +7,9 @@ using UnityEngine.InputSystem;
 public sealed partial class CatController : MonoBehaviour
 {
     [SerializeField] private float moveSpeed = 0.50f;
-    [SerializeField, Min(0.05f)] private float plantedPawTravelLocal = 0.20f;
+    [SerializeField, Min(0.05f)] private float plantedPawTravelLocal = 0.23f;
     [SerializeField, Range(0.3f, 0.8f)] private float walkStanceFraction = 0.64f;
-    [SerializeField, Min(0.1f)] private float walkCyclesPerSecond = 3.1f;
+    [SerializeField, Min(0.1f)] private float walkCyclesPerSecond = 2.9f;
     [SerializeField] private float jumpHeight = 1.40f;
     [SerializeField] private float shortJumpHeight = 0.50f;
     [SerializeField] private float shortJumpReleaseWindow = 0.22f;
@@ -45,6 +45,9 @@ public sealed partial class CatController : MonoBehaviour
     private bool pushRequested;
     private bool isPushing;
     private bool isJumping;
+    private bool jumpPreparing;
+    private float jumpInputStartedAt;
+    private const float JumpAnticipationDuration = .13f;
     private float jumpStartedAt;
     private float jumpTakeoffFootY;
     private float jumpLaunchSpeed;
@@ -73,13 +76,14 @@ public sealed partial class CatController : MonoBehaviour
     public bool IsHidden { get; private set; }
     public bool CanHideNearby => nearbyHideSpot != null;
     public string SavedHideName => IsHidden && activeHideSpot ? activeHideSpot.name : string.Empty;
+    public float LastJumpLandingAt => jumpLandingAt;
 
     // Read-only feedback from an accepted jump, not an independent UI timer.
     // Full means the early-release window is over; it does not add jump height.
     public bool JumpHoldFeedbackActive => GameFlowUI.GameplayInputEnabled &&
         isJumping && jumpHeld && !jumpCutApplied && !IsHidden;
     public float JumpHoldProgress => JumpHoldFeedbackActive
-        ? Mathf.Clamp01((Time.time - jumpStartedAt) /
+        ? Mathf.Clamp01((Time.time - jumpInputStartedAt) /
             Mathf.Max(.02f, shortJumpReleaseWindow + Time.fixedDeltaTime)) : 0f;
 
     public void EnterHide(GameObject hideSpot)
@@ -242,8 +246,8 @@ public sealed partial class CatController : MonoBehaviour
         else if (interactionPressed && nearbyHideSpot != null)
             EnterHide(nearbyHideSpot.gameObject);
         else
-            pushRequested |= Keyboard.current != null &&
-                             (interactionPressed || Keyboard.current.fKey.wasPressedThisFrame);
+            pushRequested |= interactionPressed ||
+                             (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame);
 
         if (IsHidden)
         {
@@ -283,14 +287,13 @@ public sealed partial class CatController : MonoBehaviour
             }
             if (isJumping)
             {
-                bool landed = isGrounded && Time.time - jumpStartedAt > 0.12f &&
+                bool landed = !jumpPreparing && isGrounded && Time.time - jumpStartedAt > 0.12f &&
                               body.linearVelocity.y <= 0.1f;
                 if (landed)
                 {
                     isJumping = false;
                     jumpLandingAt = Time.time;
                     currentVisualState = 0;
-                    AudioManager.I?.PlayLanding();
                     if (!hasRefinedJump) cuteVisual?.PlayLandingSquash();
                 }
             }
@@ -350,11 +353,11 @@ public sealed partial class CatController : MonoBehaviour
             lastGroundedAt = Time.time;
 
         Vector3 velocity = body.linearVelocity;
-        float travelSpeed = isJumping ? jumpMoveSpeed : moveSpeed;
+        float travelSpeed = jumpPreparing ? moveSpeed * .2f : isJumping ? jumpMoveSpeed : moveSpeed;
         // After clearing a thin shelf lip, cross it before the descending paws
         // catch the edge. This local air-control assist does not change walking
         // speed or the height of either jump.
-        if(isJumping&&shelfPlatforms!=null)
+        if(isJumping&&!jumpPreparing&&shelfPlatforms!=null)
             foreach(var platform in shelfPlatforms)
             {
                 var b=platform.bounds;var p=new Vector3(body.position.x,b.center.y,body.position.z);
@@ -396,6 +399,8 @@ public sealed partial class CatController : MonoBehaviour
             }
             if (!hasRefinedJump) cuteVisual?.PlayJumpStretch();
             isJumping = true;
+            jumpPreparing = hasRefinedJump && grounded;
+            jumpInputStartedAt = Time.time;
             jumpStartedAt = Time.time;
             jumpLandingAt = float.NegativeInfinity;
             jumpPosePhase = 0f;
@@ -404,28 +409,20 @@ public sealed partial class CatController : MonoBehaviour
             jumpCutApplied = false;
             lastJumpPressedAt = float.NegativeInfinity;
             lastGroundedAt = float.NegativeInfinity;
-            velocity = body.linearVelocity;
-            float launchHeight = jumpHeight;
-            if (shelfPlatforms != null && shelfPlatforms.Length > 1)
-            {
-                Bounds first = shelfPlatforms[0].bounds;
-                Vector3 feet = new Vector3(body.position.x, first.center.y, body.position.z);
-                if (Mathf.Abs(jumpTakeoffFootY - first.max.y) < .09f &&
-                    first.Contains(feet))
-                    launchHeight = Mathf.Min(launchHeight, 1.05f);
-            }
-            velocity.y = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * launchHeight);
-            jumpLaunchSpeed = velocity.y;
-            body.linearVelocity = velocity;
+            if (!jumpPreparing) LaunchAcceptedJump();
         }
 
-        // Launch immediately on press. Releasing early trims only the remaining
-        // upward velocity, so a tap reaches nearby low furniture while holding
-        // keeps the existing full-height jump for the upper route.
-        if (isJumping && !jumpCutApplied && jumpCutPending)
+        // Let the paws load the ground before applying the impulse. Coyote
+        // jumps skip this grounded anticipation and take off immediately.
+        if (jumpPreparing && Time.time - jumpInputStartedAt >= JumpAnticipationDuration)
+            LaunchAcceptedJump();
+
+        // Releases during anticipation are remembered. The tap/hold window is
+        // still measured from the press, not extended by the animation.
+        if (isJumping && !jumpPreparing && !jumpCutApplied && jumpCutPending)
         {
             velocity = body.linearVelocity;
-            if (velocity.y > 0f && Time.time - jumpStartedAt <= shortJumpReleaseWindow)
+            if (velocity.y > 0f && Time.time - jumpInputStartedAt <= shortJumpReleaseWindow)
             {
                 // Cap the total rise, not the current velocity fraction. A tap
                 // can arrive after 0-3 render frames; a fixed multiplier made
@@ -438,7 +435,7 @@ public sealed partial class CatController : MonoBehaviour
             }
             jumpCutApplied = true;
         }
-        if (!jumpHeld && isJumping && !jumpCutApplied && Time.time - jumpStartedAt > Time.fixedDeltaTime)
+        if (!jumpHeld && isJumping && !jumpCutApplied && Time.time - jumpInputStartedAt > Time.fixedDeltaTime)
             jumpCutPending = true;
         if (!isJumping) jumpCutPending = false;
 
@@ -447,6 +444,28 @@ public sealed partial class CatController : MonoBehaviour
         if (body.linearVelocity.y < 0f)
             body.AddForce(Physics.gravity * (fallGravityMultiplier - 1f), ForceMode.Acceleration);
 
+    }
+
+    private void LaunchAcceptedJump()
+    {
+        jumpPreparing = false;
+        jumpStartedAt = Time.time;
+        jumpTakeoffFootY = body.position.y - .225f;
+        jumpPosePhase = .24f;
+        if (hasRefinedJump) animator.SetFloat("JumpPhase", jumpPosePhase);
+        float launchHeight = jumpHeight;
+        if (shelfPlatforms != null && shelfPlatforms.Length > 1)
+        {
+            Bounds first = shelfPlatforms[0].bounds;
+            Vector3 feet = new Vector3(body.position.x, first.center.y, body.position.z);
+            if (Mathf.Abs(jumpTakeoffFootY - first.max.y) < .09f && first.Contains(feet))
+                launchHeight = Mathf.Min(launchHeight, 1.05f);
+        }
+        Vector3 velocity = body.linearVelocity;
+        velocity.y = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * launchHeight);
+        jumpLaunchSpeed = velocity.y;
+        body.linearVelocity = velocity;
+        AudioManager.I?.PlayJump();
     }
 
     // The first two boards have the same footprint. Walking into the lower
@@ -478,7 +497,8 @@ public sealed partial class CatController : MonoBehaviour
         travelled.y = 0f;
         lastFootstepPosition = currentPosition;
 
-        bool walking = grounded && !IsHidden && moveDirection.sqrMagnitude > 0.02f &&
+        bool walking = grounded && !isJumping && !jumpPreparing &&
+                       Time.time - jumpLandingAt > .18f && !IsHidden && moveDirection.sqrMagnitude > 0.02f &&
                        new Vector2(body.linearVelocity.x, body.linearVelocity.z).sqrMagnitude > 0.02f;
         if (!walking)
         {
@@ -725,11 +745,12 @@ public sealed partial class CatController : MonoBehaviour
         Vector3 low = transform.position; low.y = feetY + .035f;
         Vector3 high = low + Vector3.up * .34f;
         Valuable nearest = null; float best = float.PositiveInfinity;
+        Vector3 chosenDirection = forward;
         foreach (Collider candidate in Physics.OverlapCapsule(low, high, pushReach, Physics.AllLayers, QueryTriggerInteraction.Ignore))
         {
             if (candidate.attachedRigidbody == null || candidate.attachedRigidbody == body) continue;
             Valuable item = candidate.attachedRigidbody.GetComponent<Valuable>();
-            if (item == null || candidate.bounds.min.y > feetY + .40f || candidate.bounds.max.y < feetY - .04f) continue;
+            if (item == null || item.IsDestroyed || candidate.bounds.min.y > feetY + .40f || candidate.bounds.max.y < feetY - .04f) continue;
             CabinetOnlyTelevision cabinetOnly = item.GetComponent<CabinetOnlyTelevision>();
             if (cabinetOnly != null && !cabinetOnly.CanPush(this)) continue;
             Vector3 origin = transform.position;
@@ -737,16 +758,36 @@ public sealed partial class CatController : MonoBehaviour
             Vector3 contact = candidate.ClosestPoint(origin);
             Vector3 flat = Vector3.ProjectOnPlane(contact - origin, Vector3.up);
             float distance = flat.magnitude;
-            if (distance > pushReach || distance < .001f || Vector3.Dot(flat / distance, forward) < .5f) continue;
+            if (distance > pushReach) continue;
+            Vector3 towardItem = Vector3.ProjectOnPlane(candidate.bounds.center-origin,Vector3.up).normalized;
+            if(towardItem.sqrMagnitude<.5f)towardItem=forward;
+            float facing=Vector3.Dot(towardItem,forward);
+            // Close side-on props are within paw reach; distant props still
+            // require facing them. Keep objects behind the cat out of selection.
+            if(facing < (distance<=.35f ? -.2f : .25f))continue;
             // Candidate selection ignores our own compound colliders, but never
             // reaches through a wall, tabletop, or another prop.
-            bool blocked = false;
-            foreach (RaycastHit hit in Physics.RaycastAll(origin, (contact-origin).normalized, Vector3.Distance(origin,contact), Physics.AllLayers, QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform) && hit.rigidbody != candidate.attachedRigidbody) { blocked=true; break; }
-            if (!blocked && distance < best) { best=distance; nearest=item; }
+            // A neighbouring pot can obscure the nearest corner of a tiny
+            // object while its centre is exposed. Accept either clear path;
+            // both still respect solid occluders and the physical reach limit.
+            bool visible=HasClearPushPath(origin,contact,candidate.attachedRigidbody)||
+                (Vector3.Distance(origin,candidate.bounds.center)<=pushReach &&
+                 HasClearPushPath(origin,candidate.bounds.center,candidate.attachedRigidbody));
+            // A large nearby pot must not steal a tap aimed at the small gem
+            // beside it. Prefer the facing direction, then proximity.
+            float priority=distance + (1f-facing)*.40f;
+            if (visible && priority < best && item.TryGetNudgeDirection(towardItem,out var direction))
+            { best=priority; nearest=item; chosenDirection=direction; }
         }
-        if (nearest == null || !nearest.TryNudge(forward)) return false;
+        if (nearest == null || !nearest.TryNudge(chosenDirection)) return false;
         AudioManager.I?.PlayPawPush();
+        return true;
+    }
+
+    private bool HasClearPushPath(Vector3 origin,Vector3 contact,Rigidbody target)
+    {
+        foreach(var hit in Physics.RaycastAll(origin,(contact-origin).normalized,Vector3.Distance(origin,contact),Physics.AllLayers,QueryTriggerInteraction.Ignore))
+            if(!hit.transform.IsChildOf(transform)&&hit.rigidbody!=target)return false;
         return true;
     }
 
@@ -770,6 +811,7 @@ public sealed partial class CatController : MonoBehaviour
 
     private bool IsGrounded()
     {
+        if(solidCollision!=null&&solidCollision.HasSupportingContact)return true;
         CapsuleCollider capsule = GetComponent<CapsuleCollider>();
         if (capsule == null)
             return Physics.Raycast(transform.position, Vector3.down, 0.7f, Physics.AllLayers,

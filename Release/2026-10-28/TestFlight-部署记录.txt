@@ -1,0 +1,20 @@
+Catastrophe! Cat Chaos — TestFlight deployment
+
+Version: 1.0 (3)
+Bundle ID: com.shuwen.catastrophe
+Unity export: passed
+Xcode archive: passed
+Signature verification: passed
+Upload: succeeded at 2026-10-28 07:22 PDT
+Apple processing: complete
+Internal testing: kittylover — Testing
+App Store Connect reports the internal tester installed 1.0 (3).
+English test notes: saved.
+External testing: not added; awaiting explicit user approval after automatic action review rejected external distribution.
+
+Archive backup: Builds/Archives/Catastrophe-1.0-3.xcarchive.zip
+Upload log: Logs/Release-1.0-3-upload.log
+
+Non-blocking warning: the generated UnityRuntime.framework stub has no matching dSYM. Apple accepted the upload. UnityFramework and application symbols remain included.
+
+Packaging fixes: use the byte-identical installed Unity iOS IL2CPP compiler; archive and export outside the Desktop sync folder to avoid Finder metadata invalidating signing.

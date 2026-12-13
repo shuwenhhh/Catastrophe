@@ -5,19 +5,21 @@ using UnityEngine.UI;
 public sealed partial class GameFlowUI
 {
     public const float CaughtAnimationDuration = 2.2f;
+    const float CaughtTitleCrop = 112f / 724f;
     Texture2D caughtFrames;
     Texture2D caughtRoundTexture;
     Sprite caughtRoundSprite;
     RawImage caughtPortrait;
     Image caughtBackground, caughtBorder, caughtPaper;
     float caughtElapsed;
-    GUIStyle caughtCaption, caughtNumber, caughtButton;
+    GUIStyle caughtCaption, caughtNumber, caughtButton, caughtTitle;
     public bool CaughtArtworkLoaded => caughtFrames;
     public bool CaughtVisible => State == ScreenState.Failure && caughtPortrait && caughtPortrait.enabled;
     public bool CaughtActionsVisible => State == ScreenState.Failure && caughtElapsed >= CaughtAnimationDuration;
     public int CaughtFrame => FrameAt(caughtElapsed);
     public int CaughtItems => GameManager.I ? GameManager.I.Receipt.Count : 0;
     public long CaughtDamage => GameManager.I ? GameManager.I.DamageAmount : 0L;
+    string CaughtTitle => $"Caught you, {CatName}!";
     public static int FrameAt(float elapsed) => elapsed < .55f ? 0 : elapsed < 1.2f ? 1 : 2;
 
     void StartCaughtPresentation()
@@ -61,12 +63,16 @@ public sealed partial class GameFlowUI
         caughtBorder.pixelsPerUnitMultiplier = 32f / (52f * scale);
         caughtPaper.pixelsPerUnitMultiplier = 32f / (48f * scale);
         float enter = Mathf.SmoothStep(.96f, 1f, Mathf.Clamp01(caughtElapsed / .18f));
-        caughtPortrait.rectTransform.anchoredPosition = new Vector2(artwork.center.x, -artwork.center.y) * scale;
-        caughtPortrait.rectTransform.sizeDelta = artwork.size * scale * enter;
+        // The supplied strip has a fixed heading. Crop those top 112 pixels and
+        // reserve that space for the live heading drawn with the cat's name.
+        Rect portraitArea = new(artwork.x, artwork.y + artwork.height * CaughtTitleCrop,
+            artwork.width, artwork.height * (1f - CaughtTitleCrop));
+        caughtPortrait.rectTransform.anchoredPosition = new Vector2(portraitArea.center.x, -portraitArea.center.y) * scale;
+        caughtPortrait.rectTransform.sizeDelta = portraitArea.size * scale * enter;
         // Half-texel inset prevents neighbouring frames bleeding at small sizes.
         float inset = .5f / caughtFrames.width;
         caughtPortrait.uvRect = new Rect(CaughtFrame / 3f + inset, .5f / caughtFrames.height,
-            1f / 3f - 2f * inset, 1f - 1f / caughtFrames.height);
+            1f / 3f - 2f * inset, 1f - CaughtTitleCrop - 1f / caughtFrames.height);
     }
 
     void OnDisable()
@@ -137,7 +143,7 @@ public sealed partial class GameFlowUI
     void DrawCaughtScreen()
     {
         CaughtLayout(new Vector2(Screen.width, Screen.height), Screen.safeArea,
-            out float scale, out Rect panel, out _, out Rect items, out Rect damage, out Rect again, out Rect home);
+            out float scale, out Rect panel, out Rect artwork, out Rect items, out Rect damage, out Rect again, out Rect home);
         Matrix4x4 oldMatrix = GUI.matrix;
         Color oldColor = GUI.color;
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
@@ -154,12 +160,13 @@ public sealed partial class GameFlowUI
         // IMGUI only draws stats/buttons below the artwork, never covers it.
         float factor = panel.height / 684f;
         SetupCaughtStyles(factor);
-        DrawCaughtStat(items, "破坏物品", CaughtItems.ToString(), factor);
-        DrawCaughtStat(damage, "破坏金额", $"¥{CaughtDamage:N0}", factor);
+        DrawCaughtTitle(artwork, factor);
+        DrawCaughtStat(items, "ITEMS BROKEN", CaughtItems.ToString(), factor);
+        DrawCaughtStat(damage, "TOTAL DAMAGE", $"${CaughtDamage:N0}", factor);
         if (CaughtActionsVisible)
         {
-            if (DrawCaughtButton(again, "再玩一次", new Color(.52f, .65f, .43f), Color.white)) RestartGame();
-            if (DrawCaughtButton(home, "返回首页", new Color(1f, .97f, .88f), new Color(.30f, .16f, .08f))) ReturnToMainMenu();
+            if (DrawCaughtButton(again, "Play Again", new Color(.52f, .65f, .43f), Color.white)) RestartGame();
+            if (DrawCaughtButton(home, "Home", new Color(1f, .97f, .88f), new Color(.30f, .16f, .08f))) ReturnToMainMenu();
         }
         GUI.matrix = oldMatrix;
         GUI.color = oldColor;
@@ -188,6 +195,23 @@ public sealed partial class GameFlowUI
         caughtButton.fontSize = Mathf.RoundToInt(26f * factor);
         SetCaughtInk(caughtCaption, new Color(.30f, .16f, .08f));
         SetCaughtInk(caughtNumber, new Color(.30f, .16f, .08f));
+    }
+
+    void DrawCaughtTitle(Rect artwork, float factor)
+    {
+        Rect heading = new(artwork.x, artwork.y, artwork.width, artwork.height * CaughtTitleCrop);
+        caughtTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        string title = CaughtTitle;
+        bool latinName = true;
+        foreach (char character in CatName)
+            if (character > 127) { latinName = false; break; }
+        caughtTitle.font = latinName ? Resources.Load<Font>("Fonts/LilitaOne-Regular") : null;
+        caughtTitle.fontSize = Mathf.RoundToInt(50f * factor);
+        SetCaughtInk(caughtTitle, new Color(.30f, .16f, .08f));
+        while (caughtTitle.fontSize > Mathf.RoundToInt(21f * factor) &&
+               caughtTitle.CalcSize(new GUIContent(title)).x > heading.width - 16f)
+            caughtTitle.fontSize--;
+        GUI.Label(new Rect(heading.x + 8f, heading.y, heading.width - 16f, heading.height), title, caughtTitle);
     }
 
     static void SetCaughtInk(GUIStyle style, Color ink)

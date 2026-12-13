@@ -79,6 +79,7 @@ sysinfo.txt
 mono_crash.*
 
 # Builds
+/Builds/
 *.apk
 *.aab
 *.unitypackage
@@ -125,3 +126,6 @@ InitTestScene*.unity*
 !/Validation/Batches/
 /ProjectBackups/
 /Assets/Resources/.DS_Store
+
+# macOS Finder metadata
+.DS_Store

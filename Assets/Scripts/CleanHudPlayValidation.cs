@@ -191,10 +191,10 @@ public sealed class CleanHudPlayValidation : MonoBehaviour
             Vector2 j = MobileCatControls.JumpButtonCentre(safe, r);
             Vector2 a = MobileCatControls.ActionButtonCentre(safe, r);
             Vector2 stick = new Vector2(safe.xMin + r * 1.4f, safe.yMin + r * 1.45f);
-            Check(j.x + r * 1.14f < safe.xMax && j.y - r * 1.14f > safe.yMin &&
-                a.x - r > safe.xMin && a.y - r > safe.yMin &&
-                Vector2.Distance(a,j) > r * 2.14f && Vector2.Distance(a,stick) > r * 2.3f,
-                $"Safe layout {size.x}x{size.y}: right hit margin={safe.xMax-j.x-r*1.14f:F1}px, bottom={j.y-r*1.14f-safe.yMin:F1}px; no overlap");
+            Check(j.x + r * 1.18f < safe.xMax && j.y - r * 1.18f > safe.yMin &&
+                a.x - r * 1.14f > safe.xMin && a.y - r * 1.14f > safe.yMin &&
+                Vector2.Distance(a,j) > r * 2.32f && Vector2.Distance(a,stick) > r * 2.44f,
+                $"Safe layout {size.x}x{size.y}: right hit margin={safe.xMax-j.x-r*1.18f:F1}px, bottom={j.y-r*1.18f-safe.yMin:F1}px; no overlap");
         }
         var animator = cat.GetComponentInChildren<Animator>();
         Check(cat.GetComponentsInChildren<SkinnedMeshRenderer>().Length > 0 && animator &&
