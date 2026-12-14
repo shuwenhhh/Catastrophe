@@ -51,7 +51,8 @@ public sealed class NewPlayerTutorial : MonoBehaviour
 
     public void BeginIfNeeded()
     {
-        if (PlayerPrefs.GetInt(CompletedKey, 0) != 0) { Step = TutorialStep.None; return; }
+        // The scripted lesson belongs to the living room only.
+        if (PlayerPrefs.GetInt(CompletedKey, 0) != 0 || LevelInfo.Current) { Step = TutorialStep.None; return; }
         cat = FindAnyObjectByType<CatController>();
         if (!cat) return;
         laptop = FindObjectsByType<Valuable>(FindObjectsSortMode.None).FirstOrDefault(IsLaptop);

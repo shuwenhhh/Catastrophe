@@ -41,7 +41,7 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private static void OnGameplaySceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "LivingRoom") StartGame();
+        if (scene.name == LevelInfo.LivingRoomScene || scene.name == LevelInfo.MuseumScene) StartGame();
     }
 
     private void Awake()
@@ -55,7 +55,8 @@ public sealed class GameBootstrap : MonoBehaviour
         CatSolidCollision.EnsureFurnitureCollisions(GameObject.Find("Tripo Art Pass (editable)"), true);
         EnsureObjectiveProps();
         CreateCat();
-        CreateHideSpots();
+        // Authored levels bring their own hide spots; only the living room is dressed here.
+        if (!LevelInfo.Current) CreateHideSpots();
         CreateCameraAndLight();
     }
 
@@ -89,6 +90,12 @@ public sealed class GameBootstrap : MonoBehaviour
 
         if (FindAnyObjectByType<NewPlayerTutorial>() == null)
             gameObject.AddComponent<NewPlayerTutorial>();
+
+        if (FindAnyObjectByType<OverviewHintView>() == null)
+            gameObject.AddComponent<OverviewHintView>();
+
+        if (FindAnyObjectByType<LevelFlowUI>() == null)
+            gameObject.AddComponent<LevelFlowUI>();
     }
 
     private void OnDestroy()
@@ -124,7 +131,7 @@ public sealed class GameBootstrap : MonoBehaviour
         foreach (Light sceneLight in FindObjectsByType<Light>())
         {
             Transform cursor = sceneLight.transform;
-            bool authoredLighting = false;
+            bool authoredLighting = sceneLight.GetComponentInParent<LevelInfo>() != null;
             while (cursor != null)
             {
                 if (cursor.name == "V3.4 Lighting Rig (editable)")
@@ -152,7 +159,7 @@ public sealed class GameBootstrap : MonoBehaviour
         // The editable living-room layout is authored into the scene by
         // LivingRoomSceneSetup. Keep it intact in Play Mode so every imported
         // piece remains an independently movable GameObject in the Hierarchy.
-        if (GameObject.Find("Living Room") != null)
+        if (GameObject.Find("Living Room") != null || LevelInfo.Current)
             return;
 
         CreateStatic("Floor", PrimitiveType.Cube, new Vector3(0f, -0.3f, 0f),
@@ -307,6 +314,14 @@ public sealed class GameBootstrap : MonoBehaviour
     {
         if (cat == null)
             return;
+
+        LevelInfo level = LevelInfo.Current;
+        if (level)
+        {
+            cat.transform.SetPositionAndRotation(level.catSpawn, Quaternion.Euler(0f, level.catYaw, 0f));
+            Physics.SyncTransforms();
+            return;
+        }
 
         Physics.SyncTransforms();
         foreach (Vector3 candidate in CatSpawnCandidates)
@@ -531,7 +546,9 @@ public sealed class GameBootstrap : MonoBehaviour
         GameObject cat = GameObject.Find("Mischief Cat");
         ThirdPersonCamera followCamera = gameCamera.gameObject.AddComponent<ThirdPersonCamera>();
         followCamera.Initialize(cat != null ? cat.transform : null);
-        if (cat != null) followCamera.RestoreView(120f, 40f);
+        LevelInfo level = LevelInfo.Current;
+        if (level) gameCamera.backgroundColor = level.backdrop;
+        if (cat != null) followCamera.RestoreView(level ? level.cameraYaw : 120f, level ? level.cameraPitch : 40f);
 
         // Do not override the lighter mobile/WebGL profile with desktop 4x MSAA.
         QualitySettings.antiAliasing = MobileRuntimeProfile.IsConstrainedPlatform ? 2 : 4;

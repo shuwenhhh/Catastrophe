@@ -52,6 +52,7 @@ public sealed partial class CatController : MonoBehaviour
     private float jumpTakeoffFootY;
     private float jumpLaunchSpeed;
     private float jumpLandingAt = float.NegativeInfinity;
+    private Vector3 smoothedTravel;
     private float jumpPosePhase;
     private bool hasRefinedJump;
     private BoxCollider[] shelfPlatforms;
@@ -77,6 +78,8 @@ public sealed partial class CatController : MonoBehaviour
     public bool CanHideNearby => nearbyHideSpot != null;
     public string SavedHideName => IsHidden && activeHideSpot ? activeHideSpot.name : string.Empty;
     public float LastJumpLandingAt => jumpLandingAt;
+    public bool IsJumping => isJumping;
+    public bool IsJumpPreparing => jumpPreparing;
 
     // Read-only feedback from an accepted jump, not an independent UI timer.
     // Full means the early-release window is over; it does not add jump height.
@@ -191,6 +194,11 @@ public sealed partial class CatController : MonoBehaviour
         skinnedRenderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
         cuteVisual = GetComponent<CuteCatVisual>();
         contactShadow = GetComponent<CatContactShadow>();
+        // The rigged kitten gets procedural weight on top of its jump clip.
+        if (animator != null && spriteRenderer == null && skinnedRenderers.Length > 0 &&
+            animator.transform.parent != null && animator.transform.parent != transform &&
+            !GetComponentInChildren<CatJumpFeel>(true))
+            animator.transform.parent.gameObject.AddComponent<CatJumpFeel>().Initialize(this);
         if (spriteRenderer != null && !hasBaseSpriteTransform)
         {
             baseSpriteScale = spriteRenderer.transform.localScale;
@@ -353,7 +361,8 @@ public sealed partial class CatController : MonoBehaviour
             lastGroundedAt = Time.time;
 
         Vector3 velocity = body.linearVelocity;
-        float travelSpeed = jumpPreparing ? moveSpeed * .2f : isJumping ? jumpMoveSpeed : moveSpeed;
+        // The gather before a leap only eases the stride; it no longer brakes to a halt.
+        float travelSpeed = jumpPreparing ? moveSpeed * .55f : isJumping ? jumpMoveSpeed : moveSpeed;
         // After clearing a thin shelf lip, cross it before the descending paws
         // catch the edge. This local air-control assist does not change walking
         // speed or the height of either jump.
@@ -378,7 +387,20 @@ public sealed partial class CatController : MonoBehaviour
             travel = moveDirection * (Quaternion.Angle(next, facing) <= 8f
                 ? travelSpeed : travelSpeed * .7f);
         }
-        if (ShouldWaitOutsideShelf(travel)) travel = Vector3.zero;
+        bool shelfWait = ShouldWaitOutsideShelf(travel);
+        if (shelfWait) travel = Vector3.zero;
+        // Walking answers the stick instantly, but a jump carries momentum: the
+        // planar speed eases up to the leap speed after takeoff and bleeds back
+        // to walking pace after touchdown instead of snapping on both ends.
+        bool settling = Time.time - jumpLandingAt < .3f;
+        if (shelfWait || travelSpeed > jumpMoveSpeed + .01f || !(isJumping || settling))
+            smoothedTravel = travel;
+        else
+        {
+            float rate = jumpPreparing ? 7f : isJumping ? (travel.sqrMagnitude > smoothedTravel.sqrMagnitude ? 8f : 9f) : 8f;
+            smoothedTravel = Vector3.MoveTowards(smoothedTravel, travel, rate * Time.fixedDeltaTime);
+            travel = smoothedTravel;
+        }
         velocity.x = travel.x;
         velocity.z = travel.z;
         body.linearVelocity = solidCollision != null
@@ -441,8 +463,11 @@ public sealed partial class CatController : MonoBehaviour
 
         // A faster descent feels responsive while preserving enough ascent to
         // clear the chair and dining-table tops.
+        // The extra pull fades in over the first part of the descent so the
+        // apex reads as a float, not a kink in the arc.
         if (body.linearVelocity.y < 0f)
-            body.AddForce(Physics.gravity * (fallGravityMultiplier - 1f), ForceMode.Acceleration);
+            body.AddForce(Physics.gravity * ((fallGravityMultiplier - 1f) *
+                Mathf.SmoothStep(0f, 1f, -body.linearVelocity.y / 1.8f)), ForceMode.Acceleration);
 
     }
 

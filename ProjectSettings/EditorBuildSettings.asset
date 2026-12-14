@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/LivingRoom.unity
     guid: 2ffa187856f984c88841551973dc1a9d
+  - enabled: 1
+    path: Assets/Museum.unity
+    guid: 10095ee677c76e64089177c0eb822780
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

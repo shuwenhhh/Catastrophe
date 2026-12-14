@@ -30,6 +30,8 @@ public sealed class ThirdPersonCamera : MonoBehaviour
     private float viewYaw, yawOffset, targetYawOffset;
     private float targetPitch, smoothedPitch, targetDistance, resolvedDistance;
     private Vector3 focus;
+    private CatController followedCat;
+    private float leapBaseY;
     private Vector2 previousPointer;
     private bool dragging, gameplayInputLastFrame;
     private int orbitTouch = -1;
@@ -81,8 +83,22 @@ public sealed class ThirdPersonCamera : MonoBehaviour
         yawOffset = Mathf.LerpAngle(yawOffset, targetYawOffset, lookT);
         smoothedPitch = Mathf.Lerp(smoothedPitch, targetPitch, lookT);
         horizontalDistance = Mathf.Lerp(horizontalDistance, targetDistance, 1f - Mathf.Exp(-8f * dt));
-        focus = Vector3.Lerp(focus, target.position + Vector3.up * pivotHeight,
-            1f - Mathf.Exp(-smoothSpeed * dt));
+        // Follow a leap more gently in height than across the floor, so the
+        // cat rises and settles within the frame instead of dragging it along.
+        Vector3 wanted = target.position + Vector3.up * pivotHeight;
+        // During a leap the frame stays near the takeoff height and only
+        // leans upward; it re-centres once the cat stands on something.
+        if (!followedCat) followedCat = target.GetComponent<CatController>();
+        if (followedCat && followedCat.IsJumping && !followedCat.IsJumpPreparing)
+        {
+            float rise = target.position.y - leapBaseY;
+            if (rise > 0f) wanted.y = leapBaseY + rise * .35f + pivotHeight;
+        }
+        else leapBaseY = target.position.y;
+        float planarT = 1f - Mathf.Exp(-smoothSpeed * dt);
+        focus.x = Mathf.Lerp(focus.x, wanted.x, planarT);
+        focus.z = Mathf.Lerp(focus.z, wanted.z, planarT);
+        focus.y = Mathf.Lerp(focus.y, wanted.y, 1f - Mathf.Exp(-smoothSpeed * .55f * dt));
         PositionCamera(dt, false);
     }
 

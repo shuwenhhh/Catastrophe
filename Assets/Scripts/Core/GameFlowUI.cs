@@ -12,7 +12,21 @@ public sealed partial class GameFlowUI : MonoBehaviour
     private bool runActive;
     private float nextAutosave;
     public ScreenState State { get; private set; } = ScreenState.MainMenu;
-    public static bool GameplayInputEnabled => FindAnyObjectByType<GameFlowUI>() is { State: ScreenState.Playing };
+    // The overhead map is a soft pause: the run is still "Playing", but nothing reacts.
+    public static bool GameplayInputEnabled => !OverviewHintView.Active &&
+        FindAnyObjectByType<GameFlowUI>() is { State: ScreenState.Playing };
+    public bool MenuIdle => State == ScreenState.MainMenu && !showingRecords && !showingRules &&
+        !confirmingNew && !namingCat;
+
+    /// <summary>Starts a fresh run in another level scene.</summary>
+    public void LoadLevel(string sceneName)
+    {
+        if (runActive) GameSaveStore.Capture();
+        runActive = false;
+        autoStartNextLoad = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(sceneName);
+    }
 
     private GUIStyle titleStyle;
     private GUIStyle subtitleStyle;
