@@ -63,6 +63,8 @@ public static partial class MuseumLevelBuilder
     }
 
     // ------------------------------------------------------------ platforms
+    // Difficulty rule: anything worth hunting sits high. Floor-level tables
+    // and the island rim only carry souvenirs; treasures need a real climb.
 
     static void BuildIsland()
     {
@@ -70,20 +72,21 @@ public static partial class MuseumLevelBuilder
         Material marble = Mat("White marble", Color.white);
         Material gold = Mat("Gold", Color.white);
         Vector3 centre = new(0f, 0f, -1.1f);
-        Box("Island lower tier", island, centre + Vector3.up * .225f, new Vector3(3.0f, .45f, 3.0f), marble);
-        Box("Island gold band", island, centre + Vector3.up * .40f, new Vector3(3.02f, .04f, 3.02f), gold, false);
-        Box("Island upper tier", island, centre + Vector3.up * .70f, new Vector3(.9f, .50f, .9f), marble);
-        Box("Island upper band", island, centre + Vector3.up * .90f, new Vector3(.92f, .04f, .92f), gold, false);
+        // 0.7 m rim: a tap-jump no longer reaches it. The idol waits another 0.9 m up.
+        Box("Island lower tier", island, centre + Vector3.up * .35f, new Vector3(3.0f, .7f, 3.0f), marble);
+        Box("Island gold band", island, centre + Vector3.up * .64f, new Vector3(3.02f, .04f, 3.02f), gold, false);
+        Box("Island upper tier", island, centre + Vector3.up * 1.15f, new Vector3(.9f, .9f, .9f), marble);
+        Box("Island upper band", island, centre + Vector3.up * 1.54f, new Vector3(.92f, .04f, .92f), gold, false);
 
-        Place("Golden Cat Idol", 2000, 40f, 3f, new Vector3(centre.x, .95f, centre.z),
+        Place("Golden Cat Idol", 2000, 40f, 3f, new Vector3(centre.x, 1.6f, centre.z + .2f),
             v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_LuckyCat.prefab", .42f, 180f));
-        string[] ring = { "crown", "vase", "mask", "diamond", "bust", "egg", "necklace", "chalice" };
+        string[] ring = { "urn-blue", "fossil", "obelisk", "mug", "geode", "urn-red", "portrait", "lamp" };
         int next = 0;
         foreach (float x in new[] { -1.22f, 0f, 1.22f })
             foreach (float z in new[] { -1.22f, 0f, 1.22f })
             {
                 if (x == 0f && z == 0f) continue;
-                PlaceKind(ring[next++ % ring.Length], new Vector3(centre.x + x, .45f, centre.z + z));
+                PlaceKind(ring[next++ % ring.Length], new Vector3(centre.x + x, .7f, centre.z + z));
             }
     }
 
@@ -91,8 +94,8 @@ public static partial class MuseumLevelBuilder
     {
         string[][] sets =
         {
-            new[] { "urn-blue", "globe", "obelisk", "fossil", "lamp", "urn-red", "watch", "portrait" },
-            new[] { "geode", "jadecat", "urn-jade", "chalice", "portrait", "egg", "vase", "obelisk" }
+            new[] { "urn-jade", "guidebook", "obelisk", "fossil", "lamp", "urn-red", "mug", "portrait" },
+            new[] { "geode", "mug", "urn-blue", "portrait", "guidebook", "lamp", "fossil", "obelisk" }
         };
         for (int side = 0; side < 2; side++)
         {
@@ -113,45 +116,82 @@ public static partial class MuseumLevelBuilder
         }
     }
 
+    // Three tall risers against the north wall. The top tier is split so the
+    // star portrait stays visible between its two blocks.
     static void BuildTieredGallery()
     {
         Transform tiers = Group("Tiered gallery");
         Material marble = Mat("White marble", Color.white);
         Material gold = Mat("Gold", Color.white);
-        string[][] rows =
+        Box("Gallery step 1", tiers, new Vector3(0f, .25f, 1.5f), new Vector3(4.4f, .5f, 1.0f), marble);
+        Box("Gallery step 1 trim", tiers, new Vector3(0f, .47f, 1.0f), new Vector3(4.42f, .04f, .02f), gold, false);
+        Box("Gallery step 2", tiers, new Vector3(0f, .6f, 2.5f), new Vector3(4.4f, 1.2f, 1.0f), marble);
+        Box("Gallery step 2 trim", tiers, new Vector3(0f, 1.17f, 2.0f), new Vector3(4.42f, .04f, .02f), gold, false);
+        foreach (float x in new[] { -1.5f, 1.5f })
         {
-            new[] { "urn-red", "guidebook", "bust", "mug", "urn-blue" },
-            new[] { "fossil", "mask", "globe", "geode", "lamp" },
-            new[] { "vase", "watch", "crown", "jadecat", "vase" }
-        };
-        for (int step = 0; step < 3; step++)
-        {
-            float height = .4f * (step + 1), z = 1.5f + step;
-            Box($"Gallery step {step + 1}", tiers, new Vector3(0f, height * .5f, z), new Vector3(4.4f, height, 1.0f), marble);
-            Box($"Gallery step {step + 1} trim", tiers, new Vector3(0f, height - .03f, z - .5f), new Vector3(4.42f, .04f, .02f), gold, false);
-            for (int i = 0; i < 5; i++)
-                PlaceKind(rows[step][i], new Vector3(-1.76f + .88f * i, height, z - .28f));
+            Box("Gallery step 3", tiers, new Vector3(x, .95f, 3.5f), new Vector3(1.4f, 1.9f, 1.0f), marble);
+            Box("Gallery step 3 trim", tiers, new Vector3(x, 1.87f, 3.0f), new Vector3(1.42f, .04f, .02f), gold, false);
         }
+        string[] low = { "urn-red", "guidebook", "fossil", "mug", "urn-blue" };
+        string[] middle = { "globe", "mask", "bust", "chalice", "jadecat" };
+        for (int i = 0; i < 5; i++)
+        {
+            PlaceKind(low[i], new Vector3(-1.76f + .88f * i, .5f, 1.22f));
+            PlaceKind(middle[i], new Vector3(-1.76f + .88f * i, 1.2f, 2.22f));
+        }
+        PlaceKind("vase", new Vector3(-1.85f, 1.9f, 3.22f));
+        PlaceKind("jadecat", new Vector3(-1.15f, 1.9f, 3.22f));
+        PlaceKind("mask", new Vector3(1.15f, 1.9f, 3.22f));
+        PlaceKind("vase", new Vector3(1.85f, 1.9f, 3.22f));
     }
 
     static void BuildPlinths()
     {
-        Transform plinths = Group("Plinths");
-        Material marble = Mat("White marble", Color.white);
-        Vector3[] centres = { new(-3.9f, 0f, -2.3f), new(3.9f, 0f, -2.3f), new(-3.3f, 0f, 3.3f), new(3.3f, 0f, 3.3f) };
-        string[][] sets =
+        Transform plinths = Group("Towers and pedestals");
+        Material marble = Mat("White marble", Color.white), gold = Mat("Gold", Color.white);
+
+        // Tall pedestals: one prize each, and only a full held jump lands on top.
+        string[] prize = { "diamond", "watch" };
+        for (int side = 0; side < 2; side++)
         {
-            new[] { "egg", "urn-jade", "mug" },
-            new[] { "chalice", "guidebook", "geode" },
-            new[] { "obelisk", "diamond", "bust" },
-            new[] { "necklace", "fossil", "mask" }
+            Vector3 foot = new(side == 0 ? -3.9f : 3.9f, 0f, -2.3f);
+            Box($"Tall pedestal {side + 1}", plinths, foot + Vector3.up * .575f, new Vector3(1.0f, 1.15f, 1.0f), marble);
+            Box($"Tall pedestal {side + 1} cap", plinths, foot + Vector3.up * 1.10f, new Vector3(1.03f, .04f, 1.03f), gold, false);
+            Box($"Tall pedestal {side + 1} base", plinths, foot + Vector3.up * .05f, new Vector3(1.08f, .1f, 1.08f), gold, false);
+            PlaceKind(prize[side], foot + new Vector3(.24f, 1.15f, .24f));
+        }
+
+        // Exhibit towers: staggered shelves round a post, climbed like a cat tree.
+        Tower(plinths, new Vector3(-3.4f, 0f, 3.0f), 1f, new[] { "egg", "necklace", "crown" });
+        Tower(plinths, new Vector3(3.4f, 0f, 3.0f), -1f, new[] { "egg", "chalice", "vase" });
+    }
+
+    static void Tower(Transform parent, Vector3 foot, float side, string[] prizes)
+    {
+        Transform tower = new GameObject("Exhibit tower").transform;
+        tower.SetParent(parent, false);
+        Material walnut = Mat("Walnut", Color.white), gold = Mat("Gold", Color.white);
+        // The post stops below the upper shelves so the leap between them is clear.
+        Box("Tower post", tower, foot + Vector3.up * .7f, new Vector3(.2f, 1.4f, .2f), gold);
+        Box("Tower foot", tower, foot + Vector3.up * .04f, new Vector3(.6f, .08f, .6f), walnut, false);
+        Vector3[] shelves =
+        {
+            new(0f, .8f, -.55f), new(-.6f * side, 1.5f, .1f), new(.6f * side, 2.2f, .1f)
         };
-        for (int i = 0; i < centres.Length; i++)
+        Vector3[] prizeOffsets =
         {
-            Box($"Plinth {i + 1}", plinths, centres[i] + Vector3.up * .2f, new Vector3(1.3f, .4f, 1.3f), marble);
-            Box($"Plinth {i + 1} band", plinths, centres[i] + Vector3.up * .36f, new Vector3(1.32f, .03f, 1.32f), Mat("Gold", Color.white), false);
-            Vector3[] offsets = { new(-.42f, .4f, -.42f), new(.42f, .4f, -.42f), new(0f, .4f, .42f) };
-            for (int j = 0; j < 3; j++) PlaceKind(sets[i][j], centres[i] + offsets[j]);
+            new(-.24f * side, 0f, -.2f), new(-.24f * side, 0f, .22f), new(.24f * side, 0f, .22f)
+        };
+        for (int i = 0; i < shelves.Length; i++)
+        {
+            Vector3 top = foot + shelves[i];
+            Box($"Tower shelf {i + 1}", tower, top + Vector3.down * .04f, new Vector3(.9f, .08f, .9f), walnut);
+            Box($"Tower shelf {i + 1} edge", tower, top + Vector3.down * .04f, new Vector3(.93f, .03f, .93f), gold, false);
+            // Bracket back to the post, visual only.
+            Vector3 toPost = new Vector3(foot.x - top.x, 0f, foot.z - top.z) * .5f;
+            Box($"Tower bracket {i + 1}", tower, top + toPost + Vector3.down * .14f,
+                new Vector3(Mathf.Abs(toPost.x) * 2f + .08f, .1f, Mathf.Abs(toPost.z) * 2f + .08f), gold, false);
+            PlaceKind(prizes[i], top + prizeOffsets[i]);
         }
     }
 
@@ -249,24 +289,24 @@ public static partial class MuseumLevelBuilder
             case "vase": Place("Ming Vase", 1700, 30f, 2.2f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_FlowerVase.prefab", .36f)); break;
             case "globe": Place("Antique Globe", 900, 24f, 2f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_DesktopGlobe.prefab", .30f)); break;
             case "jadecat": Place("Jade Cat Figurine", 950, 22f, 1.8f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_LuckyCat.prefab", .24f, 180f)); break;
-            case "lamp": Place("Stained Glass Lamp", 750, 26f, 1.8f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_TableLamp.prefab", .34f)); break;
+            case "lamp": Place("Stained Glass Lamp", 400, 26f, 1.8f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_TableLamp.prefab", .34f)); break;
             case "diamond": Place("Royal Diamond", 1800, 16f, 1f, surface, v => { Cushion(v); PrefabVisual(v, "Assets/Art/HiddenTreasures/Prefabs/Diamond.prefab", .11f, 0f, .05f, .14f); }); break;
             case "necklace": Place("Ruby Necklace", 1400, 14f, 1f, surface, v => { Cushion(v); PrefabVisual(v, "Assets/Art/HiddenTreasures/Prefabs/RubyNecklace.prefab", .07f, 0f, .05f, .15f); }); break;
             case "watch": Place("Golden Pocket Watch", 1100, 14f, 1f, surface, v => { Cushion(v); PrefabVisual(v, "Assets/Art/HiddenTreasures/Prefabs/GoldWatch.prefab", .07f, 0f, .05f, .14f); }); break;
-            case "portrait": Place("Miniature Portrait", 500, 18f, 1.2f, surface, v => PrefabVisual(v, "Assets/Art/Props/CatLifestyle/CatPhotoFrame.prefab", .24f)); break;
+            case "portrait": Place("Miniature Portrait", 350, 18f, 1.2f, surface, v => PrefabVisual(v, "Assets/Art/Props/CatLifestyle/CatPhotoFrame.prefab", .24f)); break;
             case "mug": Place("Souvenir Mug", 90, 13f, 1f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_Mug.prefab", .11f)); break;
             case "guidebook": Place("Guide Book Stack", 90, 12f, 1.2f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_BookStack.prefab", .15f)); break;
-            case "urn-blue": Place("Blue Glazed Urn", 550, 26f, 2f, surface, v => Urn(v, new Color(.16f, .33f, .62f))); break;
-            case "urn-red": Place("Terracotta Urn", 520, 26f, 2f, surface, v => Urn(v, new Color(.72f, .36f, .22f))); break;
-            case "urn-jade": Place("Jade Urn", 640, 26f, 2f, surface, v => Urn(v, new Color(.28f, .60f, .45f))); break;
+            case "urn-blue": Place("Blue Glazed Urn", 400, 26f, 2f, surface, v => Urn(v, new Color(.16f, .33f, .62f))); break;
+            case "urn-red": Place("Terracotta Urn", 380, 26f, 2f, surface, v => Urn(v, new Color(.72f, .36f, .22f))); break;
+            case "urn-jade": Place("Jade Urn", 450, 26f, 2f, surface, v => Urn(v, new Color(.28f, .60f, .45f))); break;
             case "bust": Place("Marble Bust", 1000, 30f, 2.6f, surface, Bust); break;
             case "egg": Place("Dinosaur Egg", 1200, 24f, 1.8f, surface, Egg); break;
-            case "obelisk": Place("Mini Obelisk", 600, 22f, 1.8f, surface, Obelisk); break;
+            case "obelisk": Place("Mini Obelisk", 400, 22f, 1.8f, surface, Obelisk); break;
             case "crown": Place("Royal Crown", 1900, 20f, 1.4f, surface, Crown); break;
-            case "fossil": Place("Ammonite Fossil", 650, 22f, 1.8f, surface, Fossil); break;
+            case "fossil": Place("Ammonite Fossil", 450, 22f, 1.8f, surface, Fossil); break;
             case "chalice": Place("Golden Chalice", 800, 20f, 1.4f, surface, Chalice); break;
             case "mask": Place("Pharaoh Mask", 1500, 22f, 1.6f, surface, Mask); break;
-            case "geode": Place("Amethyst Geode", 700, 24f, 2f, surface, Geode); break;
+            case "geode": Place("Amethyst Geode", 450, 24f, 2f, surface, Geode); break;
             default: throw new ArgumentException("Unknown exhibit kind " + kind);
         }
     }
