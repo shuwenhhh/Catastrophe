@@ -35,7 +35,9 @@ public static partial class MuseumLevelBuilder
         level.backdrop = new Color(.09f, .11f, .13f);
         level.markTreasuresOnMap = false;
 
+        AssetDatabase.Refresh();
         DefinePalette();
+        LoadMasters();
 
         BuildShell();
         BuildDecor();
@@ -45,6 +47,7 @@ public static partial class MuseumLevelBuilder
         BuildTieredGallery();
         BuildPlinths();
         BuildHideSpots();
+        BuildSecondHall();
         BuildLighting();
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -163,7 +166,7 @@ public static partial class MuseumLevelBuilder
 
         // Exhibit towers: staggered shelves round a post, climbed like a cat tree.
         Tower(plinths, new Vector3(-3.4f, 0f, 3.0f), 1f, new[] { "egg", "necklace", "crown" });
-        Tower(plinths, new Vector3(3.4f, 0f, 3.0f), -1f, new[] { "egg", "chalice", "vase" });
+        Tower(plinths, new Vector3(3.4f, 0f, 3.0f), -1f, new[] { "egg", "oldmaster", "vase" });
     }
 
     static void Tower(Transform parent, Vector3 foot, float side, string[] prizes)
@@ -267,7 +270,8 @@ public static partial class MuseumLevelBuilder
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = .55f;
         sun.transform.rotation = Quaternion.Euler(68f, -24f, 0f);
-        foreach (Vector3 spot in new[] { new Vector3(0f, 2.7f, -1.1f), new Vector3(-3.9f, 2.5f, .3f), new Vector3(3.9f, 2.5f, .3f), new Vector3(0f, 2.8f, 2.6f) })
+        foreach (Vector3 spot in new[] { new Vector3(0f, 2.7f, -1.1f), new Vector3(-3.9f, 2.5f, .3f), new Vector3(3.9f, 2.5f, .3f), new Vector3(0f, 2.8f, 2.6f),
+                     new Vector3(9.7f, 3.2f, -.2f), new Vector3(7.4f, 3f, 2.4f), new Vector3(12.2f, 3f, -2.4f) })
         {
             Light lamp = new GameObject("Gallery lamp").AddComponent<Light>();
             lamp.transform.SetParent(lighting, false);
@@ -307,6 +311,7 @@ public static partial class MuseumLevelBuilder
             case "chalice": Place("Golden Chalice", 800, 20f, 1.4f, surface, Chalice); break;
             case "mask": Place("Pharaoh Mask", 1500, 22f, 1.6f, surface, Mask); break;
             case "geode": Place("Amethyst Geode", 450, 24f, 2f, surface, Geode); break;
+            case "oldmaster": Place("Old Master Study", 1300, 18f, 1.2f, surface, Sketch); break;
             default: throw new ArgumentException("Unknown exhibit kind " + kind);
         }
     }

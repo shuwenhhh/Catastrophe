@@ -1,0 +1,3 @@
+﻿The JPEG files in this folder are reproductions of European paintings whose artists
+died more than 100 years ago (public domain), downloaded from Wikimedia Commons at
+640 px width. File names give the work; see commons.wikimedia.org for each source page.
