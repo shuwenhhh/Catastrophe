@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Museum.unity
     guid: 10095ee677c76e64089177c0eb822780
+  - enabled: 1
+    path: Assets/Pyramid.unity
+    guid: 7a6ab19f2ddda9e4cbf70713c8daf374
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

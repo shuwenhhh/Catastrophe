@@ -41,7 +41,7 @@ public sealed class GameBootstrap : MonoBehaviour
 
     private static void OnGameplaySceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == LevelInfo.LivingRoomScene || scene.name == LevelInfo.MuseumScene) StartGame();
+        if (LevelInfo.IsLevelScene(scene.name)) StartGame();
     }
 
     private void Awake()

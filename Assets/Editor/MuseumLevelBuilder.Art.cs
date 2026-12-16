@@ -8,7 +8,7 @@ using UnityEngine;
 // canvases. All textures are painted procedurally, so nothing is imported.
 public static partial class MuseumLevelBuilder
 {
-    const string TextureFolder = "Assets/Art/Museum/Textures";
+    static string TextureFolder => ArtFolder + "/Textures";
     const float WallHeight = 4.2f, VaultRise = 2.0f, HalfDepth = 4.1f;
     // Flip to -1 if canvases ever read mirrored on the cube face.
     const float CanvasFlip = 1f;
@@ -29,6 +29,7 @@ public static partial class MuseumLevelBuilder
         Mat("Sandstone", new Color(.80f, .68f, .46f), .2f);
         Mat("Ruby", new Color(.80f, .06f, .16f), .9f);
         Mat("Plaster", new Color(.87f, .81f, .69f), .15f);
+        Mat("Bronze", new Color(.36f, .24f, .13f), .62f, .85f);
     }
 
     static Material TexMat(string name, Color tint, float smoothness, Texture2D texture, Vector2? tiling = null)
@@ -44,8 +45,7 @@ public static partial class MuseumLevelBuilder
 
     static Texture2D Tex(string name, int width, int height, Func<float, float, Color> pixel)
     {
-        if (!AssetDatabase.IsValidFolder("Assets/Art/Museum")) AssetDatabase.CreateFolder("Assets/Art", "Museum");
-        if (!AssetDatabase.IsValidFolder(TextureFolder)) AssetDatabase.CreateFolder("Assets/Art/Museum", "Textures");
+        EnsureFolder(TextureFolder);
         var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
         var pixels = new Color[width * height];
         for (int y = 0; y < height; y++)
@@ -258,7 +258,7 @@ public static partial class MuseumLevelBuilder
     // the teal sculpture hall (x 5.7..13.7), joined by a doorway at z = 0.
 
     const string PaintingFolder = "Assets/Art/Museum/Paintings";
-    const float HallMinX = 5.7f, HallMaxX = 13.7f, DoorHalf = .9f, DoorHeight = 2.5f;
+    const float HallMinX = 5.7f, HallMaxX = 13.7f, DoorHalf = 1.1f, DoorHeight = 2.5f;
     static readonly System.Collections.Generic.List<Texture2D> masters = new();
     static int nextMaster;
 
@@ -410,6 +410,7 @@ public static partial class MuseumLevelBuilder
     static Material Unlit(string name, Color colour)
     {
         if (materials.TryGetValue(name, out Material cached)) return cached;
+        EnsureFolder(MaterialFolder);
         string path = $"{MaterialFolder}/{name}.mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (!material)
@@ -533,8 +534,10 @@ public static partial class MuseumLevelBuilder
         Bay(decor, new Vector3(5.49f, 0f, 2.35f), -90f, 2.5f);
         Hang(decor, new Vector3(5.49f, 3.45f, 0f), -90f, 1.6f, .7f, NextMaster());
 
-        Statue(decor, new Vector3(-2.35f, 0f, -3.5f), 20f);
-        Statue(decor, new Vector3(2.35f, 0f, -3.5f), -20f);
+        Material statueMarble = Mat("Statue marble", new Color(.90f, .88f, .83f), .35f);
+        Sculpture(decor, "Head of David (Michelangelo)", "DavidHead", new Vector3(-2.35f, 0f, -3.45f), 165f, 1.05f, statueMarble, 1.05f);
+        Sculpture(decor, "Venus de Milo", "Venus", new Vector3(2.35f, 0f, -3.45f), -165f, 1.85f, statueMarble);
+        Sculpture(decor, "Dying Slave (Michelangelo)", "DyingSlave", new Vector3(-4.95f, 0f, -3.4f), -135f, 1.9f, statueMarble);
         Bench(decor, new Vector3(-2.3f, 0f, -1.0f));
         Bench(decor, new Vector3(2.3f, 0f, -1.0f));
 
@@ -563,7 +566,9 @@ public static partial class MuseumLevelBuilder
         Box("Rotunda base band", hall, centre + Vector3.up * .46f, new Vector3(3.02f, .04f, 3.02f), gold, false);
         Box("Rotunda plinth", hall, centre + Vector3.up * .8f, new Vector3(1.9f, .6f, 1.9f), marble);
         Box("Rotunda plinth band", hall, centre + Vector3.up * 1.06f, new Vector3(1.92f, .04f, 1.92f), gold, false);
-        Statue(hall, centre + Vector3.up * 1.1f, 180f);
+        // Laocoon and his sons face the doorway from the top of the rotunda.
+        Material statueMarble = Mat("Statue marble", Color.white);
+        Sculpture(hall, "Laocoon and His Sons", "Laocoon", centre + new Vector3(.12f, 1.1f, 0f), 90f, 1.4f, statueMarble, .18f);
         string[] rim = { "urn-jade", "mug", "obelisk", "guidebook" };
         Vector3[] rimSpots = { new(-1.22f, .5f, 0f), new(1.22f, .5f, 0f), new(0f, .5f, -1.22f), new(0f, .5f, 1.22f) };
         string[] plinthPrizes = { "bust", "mask", "globe", "jadecat" };
@@ -583,6 +588,7 @@ public static partial class MuseumLevelBuilder
             Box($"Stepping pedestal {i + 1} cap", hall, foot + Vector3.up * (heights[i] - .04f), new Vector3(.83f, .04f, .83f), gold, false);
         }
         PlaceKind("fossil", new Vector3(6.6f, .6f, 3.75f));
+        PlaceKind("statuette", new Vector3(7.4f, 1.2f, 3.78f));
         Box("High wall shelf", hall, new Vector3(10.75f, 2.36f, 3.65f), new Vector3(4.3f, .08f, .7f), walnut);
         Box("High wall shelf edge", hall, new Vector3(10.75f, 2.36f, 3.3f), new Vector3(4.32f, .05f, .03f), gold, false);
         foreach (float x in new[] { 9.0f, 10.75f, 12.5f })
@@ -590,6 +596,7 @@ public static partial class MuseumLevelBuilder
         string[] shelfPrizes = { "oldmaster", "vase", "necklace", "oldmaster" };
         for (int i = 0; i < shelfPrizes.Length; i++)
             PlaceKind(shelfPrizes[i], new Vector3(9.5f + .9f * i, 2.4f, 3.5f));
+        PlaceKind("statuette", new Vector3(12.75f, 2.4f, 3.5f));
 
         // Restoration scaffold: two plank decks, the upper one holding the prizes.
         Material steel = Mat("Scaffold steel", new Color(.45f, .47f, .50f), .6f, .7f), plank = Mat("Crate wood", Color.white);
@@ -603,6 +610,8 @@ public static partial class MuseumLevelBuilder
             Box("Scaffold rail", hall, deck + new Vector3(0f, .46f, .45f), new Vector3(1.25f, .04f, .04f), steel, false);
         }
         PlaceKind("guidebook", new Vector3(6.55f, 1.0f, -3.45f));
+        PlaceKind("horse", new Vector3(7.25f, 1.0f, -2.95f));
+        PlaceKind("thinker", new Vector3(8.05f, 1.9f, -3.3f));
         PlaceKind("watch", new Vector3(8.62f, 1.9f, -3.45f));
         PlaceKind("diamond", new Vector3(8.62f, 1.9f, -2.95f));
 
@@ -621,7 +630,13 @@ public static partial class MuseumLevelBuilder
                 PlaceKind(set[next++], new Vector3(12.6f + dx, .72f, -.6f + dz));
 
         OpenBox(Group("Hall hide spots"), "Restoration Crate", new Vector3(13.1f, 0f, 3.4f), plank, plank, "Restoration Crate");
-        Statue(hall, new Vector3(13.1f, 0f, -3.4f), -35f);
+        Sculpture(hall, "Moses (Michelangelo)", "Moses", new Vector3(12.95f, 0f, -3.25f), 135f, 1.4f, statueMarble, .5f);
+        Sculpture(hall, "Horse of Marcus Aurelius", "MarcusHorse", new Vector3(10.7f, 0f, -3.35f), 180f, .85f, Mat("Bronze", Color.white), 1.0f);
+        // Portrait busts on herm pillars: two guard the doorway, two stand under the high shelf.
+        Herm(hall, "Caracalla", new Vector3(6.15f, 0f, 1.7f), -90f);
+        Herm(hall, "Voltaire", new Vector3(6.15f, 0f, -1.7f), -90f);
+        Herm(hall, "Voltaire", new Vector3(9.4f, 0f, 3.6f), 0f);
+        Herm(hall, "Caracalla", new Vector3(12.1f, 0f, 3.6f), 0f);
         foreach (float x in new[] { HallMinX + .3f, HallMaxX - .3f })
         {
             Pilaster(hall, new Vector3(x, 0f, 3.97f));
@@ -655,27 +670,6 @@ public static partial class MuseumLevelBuilder
         Part(PrimitiveType.Cube, v, new Vector3(0f, .012f, 0f), new Vector3(width + .04f, .024f, .12f), Mat("Walnut", Color.white));
         Part(PrimitiveType.Cube, easel, new Vector3(0f, height * .5f + .05f, 0f), new Vector3(width + .06f, height + .06f, .025f), Mat("Gold", Color.white));
         Part(PrimitiveType.Cube, easel, new Vector3(0f, height * .5f + .05f, .004f), new Vector3(CanvasFlip * width, height, .025f), CanvasMat(texture));
-    }
-
-    // Armless draped marble figure on a drum pedestal.
-    static void Statue(Transform parent, Vector3 foot, float yaw)
-    {
-        Transform statue = new GameObject("Marble statue").transform;
-        statue.SetParent(parent, false);
-        statue.SetPositionAndRotation(foot, Quaternion.Euler(0f, yaw, 0f));
-        Material marble = Mat("White marble", Color.white);
-        Part(PrimitiveType.Cylinder, statue, new Vector3(0f, .25f, 0f), new Vector3(.56f, .25f, .56f), Mat("Green marble", Color.white));
-        Part(PrimitiveType.Cylinder, statue, new Vector3(0f, .52f, 0f), new Vector3(.62f, .02f, .62f), Mat("Gold", Color.white));
-        Part(PrimitiveType.Capsule, statue, new Vector3(0f, 1.0f, 0f), new Vector3(.33f, .50f, .27f), marble);
-        Part(PrimitiveType.Sphere, statue, new Vector3(.01f, 1.40f, 0f), new Vector3(.33f, .22f, .26f), marble);
-        Part(PrimitiveType.Capsule, statue, new Vector3(.03f, 1.62f, 0f), new Vector3(.29f, .27f, .20f), marble, new Vector3(0f, 0f, -7f));
-        Part(PrimitiveType.Sphere, statue, new Vector3(.04f, 1.84f, 0f), new Vector3(.36f, .13f, .20f), marble);
-        Part(PrimitiveType.Cylinder, statue, new Vector3(.05f, 1.93f, 0f), new Vector3(.08f, .05f, .08f), marble);
-        Part(PrimitiveType.Sphere, statue, new Vector3(.055f, 2.06f, .01f), new Vector3(.17f, .20f, .18f), marble);
-        Part(PrimitiveType.Sphere, statue, new Vector3(.055f, 2.10f, -.08f), new Vector3(.10f, .10f, .10f), marble);
-        BoxCollider body = statue.gameObject.AddComponent<BoxCollider>();
-        body.center = new Vector3(0f, 1.08f, 0f);
-        body.size = new Vector3(.52f, 2.16f, .52f);
     }
 
     static void Bench(Transform parent, Vector3 foot)

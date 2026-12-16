@@ -11,7 +11,9 @@ using UnityEngine;
 public static partial class MuseumLevelBuilder
 {
     const string ScenePath = "Assets/Museum.unity";
-    const string MaterialFolder = "Assets/Art/Museum/Materials";
+    // Each level keeps its generated materials and textures in its own folder.
+    static string ArtFolder = "Assets/Art/Museum";
+    static string MaterialFolder => ArtFolder + "/Materials";
     const float FloorY = 0f;
 
     static Transform root, exhibits;
@@ -23,6 +25,7 @@ public static partial class MuseumLevelBuilder
     {
         materials.Clear();
         exhibitCount = 0;
+        ArtFolder = "Assets/Art/Museum";
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         root = new GameObject("Museum").transform;
@@ -54,15 +57,28 @@ public static partial class MuseumLevelBuilder
         RenderSettings.ambientLight = new Color(.46f, .42f, .38f);
         RenderSettings.fog = false;
 
-        EditorSceneManager.SaveScene(scene, ScenePath);
+        SaveLevel(scene, ScenePath);
+        Debug.Log($"Museum level built with {exhibitCount} exhibits.");
+    }
+
+    static void SaveLevel(UnityEngine.SceneManagement.Scene scene, string path)
+    {
+        EditorSceneManager.SaveScene(scene, path);
         var scenes = EditorBuildSettings.scenes.ToList();
-        if (scenes.All(s => s.path != ScenePath))
+        if (scenes.All(s => s.path != path))
         {
-            scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            scenes.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
         AssetDatabase.SaveAssets();
-        Debug.Log($"Museum level built with {exhibitCount} exhibits.");
+    }
+
+    static void EnsureFolder(string folder)
+    {
+        if (AssetDatabase.IsValidFolder(folder)) return;
+        int slash = folder.LastIndexOf('/');
+        EnsureFolder(folder.Substring(0, slash));
+        AssetDatabase.CreateFolder(folder.Substring(0, slash), folder.Substring(slash + 1));
     }
 
     // ------------------------------------------------------------ platforms
@@ -312,6 +328,9 @@ public static partial class MuseumLevelBuilder
             case "mask": Place("Pharaoh Mask", 1500, 22f, 1.6f, surface, Mask); break;
             case "geode": Place("Amethyst Geode", 450, 24f, 2f, surface, Geode); break;
             case "oldmaster": Place("Old Master Study", 1300, 18f, 1.2f, surface, Sketch); break;
+            case "statuette": Place("Venus Statuette", 1100, 24f, 2f, surface, v => MiniScan(v, "Venus", Mat("White marble", Color.white), .24f)); break;
+            case "thinker": Place("Bronze Moses", 1250, 26f, 2.4f, surface, v => MiniScan(v, "Moses", Mat("Bronze", Color.white), .24f)); break;
+            case "horse": Place("Bronze Horse", 1000, 24f, 2.2f, surface, v => MiniScan(v, "MarcusHorse", Mat("Bronze", Color.white), .24f)); break;
             default: throw new ArgumentException("Unknown exhibit kind " + kind);
         }
     }
@@ -526,8 +545,7 @@ public static partial class MuseumLevelBuilder
     static Material Mat(string name, Color colour, float smoothness = .3f, float metallic = 0f)
     {
         if (materials.TryGetValue(name, out Material cached)) return cached;
-        if (!AssetDatabase.IsValidFolder("Assets/Art/Museum")) AssetDatabase.CreateFolder("Assets/Art", "Museum");
-        if (!AssetDatabase.IsValidFolder(MaterialFolder)) AssetDatabase.CreateFolder("Assets/Art/Museum", "Materials");
+        EnsureFolder(MaterialFolder);
         string path = $"{MaterialFolder}/{name}.mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (!material)

@@ -1,0 +1,23 @@
+3D scans of European sculpture used as statues in the Museum level.
+Every source is public domain or CC0. Each OBJ here was reduced from the
+original STL on Wikimedia Commons to about 38,000 triangles by vertex
+clustering, turned Y-up and scaled to 1 unit tall.
+
+Scans by Statens Museum for Kunst, Copenhagen (public domain), of its plaster casts:
+DavidHead.obj    Michelangelo, head of David, cast KAS2232
+                 File:Michelangelo Buonarroti, Hoved fra statuen af David, , KAS2232, Statens Museum for Kunst, 3D model.stl
+DyingSlave.obj   Michelangelo, Dying Slave, cast KAS87
+                 File:Michelangelo Buonarroti, Den doende slave, , KAS87, Statens Museum for Kunst, 3D model.stl
+Moses.obj        Michelangelo, Moses, cast KAS243
+                 File:Michelangelo Buonarroti, Moses, , KAS243, Statens Museum for Kunst, 3D model.stl
+Venus.obj        Venus de Milo, cast KAS434
+                 File:Ubekendt, Staende kvinde, Afrodite fra Melos Venus fra Milo, , KAS434, Statens Museum for Kunst, 3D model.stl
+Laocoon.obj      Laocoon and His Sons, cast KAS385
+                 File:Ubekendt, Laokoon og hans to sonner draebes af slanger, , KAS385, Statens Museum for Kunst, 3D model.stl
+MarcusHorse.obj  Head of the horse of the Marcus Aurelius statue, cast KAS1133-2
+                 File:Ubekendt, Hesten fra Marcus Aurelius rytterstatue, , KAS1133-2, Statens Museum for Kunst, 3D model.stl
+
+Voltaire.obj     Bust of Voltaire, Musees d'art et d'histoire de Geneve. Scan: Rama. Public domain.
+                 File:Bust of Voltaire-MAHG 1967-108-High poly-001.stl
+Caracalla.obj    Bust of Emperor Caracalla. CC0.
+                 File:Bust of Emperor Caracalla.stl
