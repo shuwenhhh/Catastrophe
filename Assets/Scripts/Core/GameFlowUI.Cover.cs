@@ -184,7 +184,7 @@ public sealed partial class GameFlowUI
     {
         if (DateTime.TryParseExact(value, "yyyy.MM.dd HH:mm", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsed))
-            return parsed.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
+            return Loc.Chinese ? $"{parsed.Year}年{parsed.Month}月{parsed.Day}日" : parsed.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
         return string.IsNullOrWhiteSpace(value) ? "-" : value;
     }
     static string RecordResultLabel(string result)

@@ -45,8 +45,8 @@ public sealed partial class GameFlowUI
         GUIStyle heading = RecordsStyle(null, 17, muted, TextAnchor.MiddleCenter, true);
         GUIStyle button = RecordsStyle(recordsFont, 27, Color.white, TextAnchor.MiddleCenter);
 
-        GUI.Label(new Rect(54, 28, 700, 58), "Game Records", title);
-        GUI.Label(new Rect(56, 88, 760, 30), "Up to 10 saved finishes, newest first.", subtitle);
+        GUI.Label(new Rect(54, 28, 700, 58), Loc.T("Game Records"), title);
+        GUI.Label(new Rect(56, 88, 760, 30), Loc.T("Up to 10 saved finishes, newest first."), subtitle);
         DrawCaughtPaw(new Vector2(895, 67), 34);
 
         long bestDamage = 0;
@@ -68,26 +68,26 @@ public sealed partial class GameFlowUI
         Rect itemsCard = new(505, 132, 421, 114);
         CaughtTile(damageCard, new Color(.97f, .87f, .69f), 23);
         CaughtTile(itemsCard, new Color(.84f, .90f, .78f), 23);
-        GUI.Label(new Rect(76, 145, 365, 25), "BIGGEST DAMAGE", label);
+        GUI.Label(new Rect(76, 145, 365, 25), Loc.T("BIGGEST DAMAGE"), label);
         GUI.Label(new Rect(76, 172, 365, 63), hasDamage ? "$" + bestDamage.ToString("N0", CultureInfo.InvariantCulture) : "—", value);
-        GUI.Label(new Rect(527, 145, 365, 25), "MOST ITEMS BROKEN", label);
+        GUI.Label(new Rect(527, 145, 365, 25), Loc.T("MOST ITEMS BROKEN"), label);
         GUI.Label(new Rect(527, 172, 365, 63), hasItems ? mostItems.ToString("N0", CultureInfo.InvariantCulture) : "—", value);
         GUI.Label(new Rect(56, 256, 868, 28),
-            "Damage is the estimated cost of everything knocked to the floor in one game.", subtitle);
+            Loc.T("Damage is the estimated cost of everything knocked to the floor in one game."), subtitle);
 
-        GUI.Label(new Rect(54, 293, 700, 41), "Recent Games", section);
-        GUI.Label(new Rect(54, 335, 286, 30), "RUN", label);
-        GUI.Label(new Rect(340, 335, 180, 30), "ITEMS BROKEN", heading);
-        GUI.Label(new Rect(530, 335, 220, 30), "TOTAL DAMAGE", heading);
-        GUI.Label(new Rect(760, 335, 166, 30), "TIME", heading);
+        GUI.Label(new Rect(54, 293, 700, 41), Loc.T("Recent Games"), section);
+        GUI.Label(new Rect(54, 335, 286, 30), Loc.T("RUN"), label);
+        GUI.Label(new Rect(340, 335, 180, 30), Loc.T("ITEMS BROKEN"), heading);
+        GUI.Label(new Rect(530, 335, 220, 30), Loc.T("TOTAL DAMAGE"), heading);
+        GUI.Label(new Rect(760, 335, 166, 30), Loc.T("TIME"), heading);
 
         if (runs.Count == 0)
         {
             CaughtTile(new Rect(54, 374, 872, 248), new Color(.97f, .94f, .86f), 19);
             DrawCaughtPaw(new Vector2(490, 418), 50);
             GUIStyle empty = RecordsStyle(recordsFont, 29, ink, TextAnchor.MiddleCenter);
-            GUI.Label(new Rect(90, 476, 800, 48), "Your first adventure starts here!", empty);
-            GUI.Label(new Rect(90, 521, 800, 34), "Finish a game to leave your paw print.",
+            GUI.Label(new Rect(90, 476, 800, 48), Loc.T("Your first adventure starts here!"), empty);
+            GUI.Label(new Rect(90, 521, 800, 34), Loc.T("Finish a game to leave your paw print."),
                 RecordsStyle(null, 19, muted, TextAnchor.MiddleCenter));
         }
         else
@@ -105,7 +105,7 @@ public sealed partial class GameFlowUI
                     isBest ? new Color(.53f, .65f, .43f) : new Color(.79f, .58f, .39f), 3);
                 GUI.Label(new Rect(83, y + 3, 246, 28), RecordDateLabel(run.date), row);
                 GUI.Label(new Rect(84, y + 30, 250, 20),
-                    RecordOutcome(run.result), rowSmall);
+                    Loc.T(RecordOutcome(run.result)), rowSmall);
                 GUI.Label(new Rect(340, y + 5, 180, 45), run.hasDetails ? run.itemsBroken.ToString() : "—", rowNumber);
                 GUI.Label(new Rect(530, y + 5, 220, 45),
                     run.hasDetails && run.currency == "USD"
@@ -117,17 +117,17 @@ public sealed partial class GameFlowUI
         GUIStyle pageStyle = RecordsStyle(null, 18, muted, TextAnchor.MiddleCenter);
         if (pages > 1)
         {
-            if (RecordsPageButton(new Rect(284, 645, 145, 42), "Previous", recordsPage > 0, button)) recordsPage--;
+            if (RecordsPageButton(new Rect(284, 645, 145, 42), Loc.T("Previous"), recordsPage > 0, button)) recordsPage--;
             GUI.Label(new Rect(435, 650, 110, 32), $"{recordsPage + 1} / {pages}", pageStyle);
-            if (RecordsPageButton(new Rect(551, 645, 145, 42), "Next", recordsPage < pages - 1, button)) recordsPage++;
+            if (RecordsPageButton(new Rect(551, 645, 145, 42), Loc.T("Next"), recordsPage < pages - 1, button)) recordsPage++;
         }
         else GUI.Label(new Rect(284, 650, 412, 32),
-            runs.Count == 0 ? "No finished games yet" : $"{runs.Count} saved game{(runs.Count == 1 ? "" : "s")}", pageStyle);
+            runs.Count == 0 ? Loc.T("No finished games yet") : Loc.Chinese ? Loc.F("{0} saved games", runs.Count) : $"{runs.Count} saved game{(runs.Count == 1 ? "" : "s")}", pageStyle);
 
         Rect back = new(303, 705, 374, 54);
         CaughtTile(new Rect(back.x, back.y + 5, back.width, back.height), new Color(.30f, .20f, .12f, .18f), 22);
         CaughtTile(back, new Color(.49f, .61f, .41f), 22);
-        GUI.Label(back, "Back to Menu", button);
+        GUI.Label(back, Loc.T("Back to Menu"), button);
         if (GUI.Button(back, GUIContent.none, GUIStyle.none)) showingRecords = false;
 
         GUI.matrix = previousMatrix;

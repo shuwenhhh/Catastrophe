@@ -220,7 +220,7 @@ public sealed partial class GameFlowUI
             float hintWidth = Mathf.Min(500f, safe.width - 40f);
             SetCaughtInk(catNameHint, new Color(.45f, .34f, .27f));
             GUI.Label(new Rect(safe.center.x - hintWidth * .5f, play.y - 46f,
-                hintWidth, 34f), "Tap the tag to name your cat", catNameHint);
+                hintWidth, 34f), Loc.T("Tap the tag to name your cat"), catNameHint);
         }
         bool hover = play.Contains(Event.current.mousePosition) && valid;
         CaughtTile(new Rect(play.x, play.y + 4f, play.width, play.height),
@@ -228,13 +228,13 @@ public sealed partial class GameFlowUI
         CaughtTile(play, !valid ? new Color(.72f, .63f, .55f) :
             hover ? Color.Lerp(ConfirmationOrange, Color.white, .08f) : ConfirmationOrange, play.height * .5f);
         SetCaughtInk(confirmationAction, Color.white);
-        GUI.Label(play, "Let's Play", confirmationAction);
+        GUI.Label(play, Loc.T("Let's Play"), confirmationAction);
         bool enabled = GUI.enabled;
         GUI.enabled = enabled && valid;
         if (GUI.Button(play, GUIContent.none, GUIStyle.none)) CommitCatNaming();
         GUI.enabled = enabled;
         SetCaughtInk(catNameCaption, ConfirmationInk);
-        GUI.Label(back, "‹  Back", catNameCaption);
+        GUI.Label(back, Loc.T("‹  Back"), catNameCaption);
         if (GUI.Button(back, GUIContent.none, GUIStyle.none)) CancelCatNaming();
         if (Event.current.type == EventType.KeyDown &&
             (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter) && valid)

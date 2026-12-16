@@ -19,7 +19,7 @@ public sealed partial class GameFlowUI
     public int CaughtFrame => FrameAt(caughtElapsed);
     public int CaughtItems => GameManager.I ? GameManager.I.Receipt.Count : 0;
     public long CaughtDamage => GameManager.I ? GameManager.I.DamageAmount : 0L;
-    string CaughtTitle => $"Caught you, {CatName}!";
+    string CaughtTitle => Loc.F("Caught you, {0}!", CatName);
     public static int FrameAt(float elapsed) => elapsed < .55f ? 0 : elapsed < 1.2f ? 1 : 2;
 
     void StartCaughtPresentation()
@@ -161,12 +161,12 @@ public sealed partial class GameFlowUI
         float factor = panel.height / 684f;
         SetupCaughtStyles(factor);
         DrawCaughtTitle(artwork, factor);
-        DrawCaughtStat(items, "ITEMS BROKEN", CaughtItems.ToString(), factor);
-        DrawCaughtStat(damage, "TOTAL DAMAGE", $"${CaughtDamage:N0}", factor);
+        DrawCaughtStat(items, Loc.T("ITEMS BROKEN"), CaughtItems.ToString(), factor);
+        DrawCaughtStat(damage, Loc.T("TOTAL DAMAGE"), $"${CaughtDamage:N0}", factor);
         if (CaughtActionsVisible)
         {
-            if (DrawCaughtButton(again, "Play Again", new Color(.52f, .65f, .43f), Color.white)) RestartGame();
-            if (DrawCaughtButton(home, "Home", new Color(1f, .97f, .88f), new Color(.30f, .16f, .08f))) ReturnToMainMenu();
+            if (DrawCaughtButton(again, Loc.T("Play Again"), new Color(.52f, .65f, .43f), Color.white)) RestartGame();
+            if (DrawCaughtButton(home, Loc.T("Home"), new Color(1f, .97f, .88f), new Color(.30f, .16f, .08f))) ReturnToMainMenu();
         }
         GUI.matrix = oldMatrix;
         GUI.color = oldColor;
@@ -202,7 +202,7 @@ public sealed partial class GameFlowUI
         Rect heading = new(artwork.x, artwork.y, artwork.width, artwork.height * CaughtTitleCrop);
         caughtTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
         string title = CaughtTitle;
-        bool latinName = true;
+        bool latinName = !Loc.Chinese;
         foreach (char character in CatName)
             if (character > 127) { latinName = false; break; }
         caughtTitle.font = latinName ? Resources.Load<Font>("Fonts/LilitaOne-Regular") : null;

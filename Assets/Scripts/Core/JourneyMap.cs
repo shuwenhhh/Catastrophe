@@ -7,9 +7,10 @@ using UnityEngine;
 public static class JourneyMap
 {
     // One stop per entry of LevelInfo.Levels, in the same order.
-    public static readonly (string place, string sight, float lon, float lat)[] Stops =
+    public static readonly (string place, string sight, string placeZh, string sightZh, float lon, float lat)[] Stops =
     {
-        ("HOME", "The Living Room", -79f, 40f), ("EUROPE", "The Grand Museum", 2.3f, 48.9f), ("EGYPT", "The Great Pyramid", 31.1f, 29.9f)
+        ("HOME", "The Living Room", "家", "温馨客厅", -79f, 40f), ("EUROPE", "The Grand Museum", "欧洲", "大博物馆", 2.3f, 48.9f),
+        ("EGYPT", "The Great Pyramid", "埃及", "大金字塔", 31.1f, 29.9f)
     };
 
     const float West = -100f, East = 50f, South = 10f, North = 65f;
@@ -18,6 +19,9 @@ public static class JourneyMap
     static readonly Color FlagRed = new(.86f, .22f, .18f);
     static Texture2D chart, dot, flag, cat;
     static GUIStyle label;
+
+    static string Place(int stop) => Loc.Chinese ? Stops[stop].placeZh : Stops[stop].place;
+    static string Sight(int stop) => Loc.Chinese ? Stops[stop].sightZh : Stops[stop].sight;
 
     public static bool IsCleared(int level) => PlayerPrefs.GetInt(ClearedKey + LevelInfo.Levels[level].scene, 0) == 1;
 
@@ -48,7 +52,7 @@ public static class JourneyMap
         Rect panel = new((Screen.width - 1080f * scale) * .5f, (Screen.height - 548f * scale) * .5f, 1080f * scale, 548f * scale);
         Round(panel, Cocoa, 26f * scale);
         Round(Inset(panel, 6f * scale), Cream, 21f * scale);
-        Text(new Rect(panel.x, panel.y + 12f * scale, panel.width, 50f * scale), "THE GREAT CAT-ASTROPHE WORLD TOUR", 34f * scale, Cocoa);
+        Text(new Rect(panel.x, panel.y + 12f * scale, panel.width, 50f * scale), Loc.T("THE GREAT CAT-ASTROPHE WORLD TOUR"), 34f * scale, Cocoa);
 
         Rect map = new(panel.x + 40f * scale, panel.y + 70f * scale, 1000f * scale, 1000f * scale * 282f / 768f);
         Round(Inset(map, -4f * scale), Cocoa, 8f * scale);
@@ -71,8 +75,8 @@ public static class JourneyMap
             Rect name = i == 1
                 ? new Rect(at.x - 262f * scale, at.y - 6f * scale, 240f * scale, 30f * scale)
                 : new Rect(at.x - 120f * scale, at.y + 12f * scale, 240f * scale, 30f * scale);
-            Text(name, $"{i + 1}. {Stops[i].place}", 24f * scale, Cocoa, true);
-            Text(new Rect(name.x, name.y + 25f * scale, name.width, 22f * scale), Stops[i].sight, 16f * scale, Cocoa, true);
+            Text(name, $"{i + 1}. {Place(i)}", 24f * scale, Cocoa, true);
+            Text(new Rect(name.x, name.y + 25f * scale, name.width, 22f * scale), Sight(i), 16f * scale, Cocoa, true);
 
             if (!IsCleared(i)) continue;
             // The newest flag drops in and bounces; the older ones just stand.
@@ -93,8 +97,8 @@ public static class JourneyMap
 
         bool arrived = elapsed >= TravelEnds;
         string caption = !arrived
-            ? plantFlag ? $"{Stops[from].place} conquered!  Next stop: {Stops[to].place}..." : $"Travelling to {Stops[to].place}..."
-            : $"LEVEL {to + 1}: {LevelInfo.Levels[to].title}  -  {Stops[to].sight}";
+            ? plantFlag ? Loc.F("{0} conquered!  Next stop: {1}...", Place(from), Place(to)) : Loc.F("Travelling to {0}...", Place(to))
+            : Loc.F("LEVEL {0}: {1}  -  {2}", to + 1, Loc.T(LevelInfo.Levels[to].title), Sight(to));
         float low = map.yMax + 14f * scale;
         Text(new Rect(panel.x + 40f * scale, low, 680f * scale, 60f * scale), caption, 25f * scale, Cocoa);
 
@@ -102,7 +106,7 @@ public static class JourneyMap
         float glow = arrived ? .5f + .5f * Mathf.Sin(Time.unscaledTime * 5f) : 0f;
         Round(button, Cocoa, button.height * .4f);
         Round(Inset(button, 3f * scale), Color.Lerp(arrived ? Gold : new Color(.86f, .78f, .62f), Color.white, glow * .35f), button.height * .36f);
-        Text(button, arrived ? "LET'S GO  >" : "SKIP  >>", 25f * scale, Cocoa);
+        Text(button, arrived ? Loc.T("LET'S GO  >") : Loc.T("SKIP  >>"), 25f * scale, Cocoa);
         return GUI.Button(button, GUIContent.none, GUIStyle.none);
     }
 

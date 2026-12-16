@@ -47,15 +47,15 @@ public sealed partial class GameFlowUI
         for(int i=0;i<4;i++)
             CaughtTile(new Rect(badge.x-25+i*13,badge.y-17-Mathf.Sin(i*Mathf.PI/3)*6,11,14),pawInk,7);
 
-        GUI.Label(new Rect(panel.x+30,panel.y+78,panel.width-60,70),"PAWS & RELAX",pauseHeading);
-        GUI.Label(new Rect(panel.x+30,panel.y+151,panel.width-60,32),CatName+" is taking a little break.",pauseCaption);
+        GUI.Label(new Rect(panel.x+30,panel.y+78,panel.width-60,70),Loc.T("PAWS & RELAX"),pauseHeading);
+        GUI.Label(new Rect(panel.x+30,panel.y+151,panel.width-60,32),Loc.F("{0} is taking a little break.", CatName),pauseCaption);
         Rect resume=new Rect(panel.x+60,panel.y+211,panel.width-120,68);
         Rect restart=new Rect(resume.x,resume.y+87,resume.width,resume.height);
         Rect home=new Rect(resume.x,restart.y+87,resume.width,resume.height);
-        if(PauseMenuButton(resume,"Resume",new Color(.53f,.65f,.43f),Color.white)) ResumeGame();
-        if(PauseMenuButton(restart,"Restart",new Color(.91f,.68f,.48f),PauseInk)) RestartGame();
-        if(PauseMenuButton(home,"Main Menu",new Color(.95f,.90f,.79f),PauseInk)) ReturnToMainMenu();
-        GUI.Label(new Rect(panel.x+30,panel.yMax-52,panel.width-60,30),"Your mischief can wait.",pauseCaption);
+        if(PauseMenuButton(resume,Loc.T("Resume"),new Color(.53f,.65f,.43f),Color.white)) ResumeGame();
+        if(PauseMenuButton(restart,Loc.T("Restart"),new Color(.91f,.68f,.48f),PauseInk)) RestartGame();
+        if(PauseMenuButton(home,Loc.T("Main Menu"),new Color(.95f,.90f,.79f),PauseInk)) ReturnToMainMenu();
+        GUI.Label(new Rect(panel.x+30,panel.yMax-52,panel.width-60,30),Loc.T("Your mischief can wait."),pauseCaption);
         GUI.matrix=matrix;GUI.color=color;
     }
 

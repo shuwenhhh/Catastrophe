@@ -138,7 +138,7 @@ public sealed class NewPlayerTutorial : MonoBehaviour
         GUI.DrawTexture(new Rect(card.x + 16f * scale, card.y + 15f * scale, 5f * scale, 48f * scale), white);
         GUI.color = Color.white;
         string title, detail;
-        if (Time.unscaledTime < niceUntil) { title = $"Nice! +${niceDamageAmount:N0} Damage"; detail = "Keep causing chaos!"; }
+        if (Time.unscaledTime < niceUntil) { title = Loc.F("Nice! +${0} Damage", niceDamageAmount.ToString("N0")); detail = Loc.T("Keep causing chaos!"); }
         else (title, detail) = CopyForStep();
         float textX = card.x + 34f * scale;
         GUI.Label(new Rect(textX, card.y + 7f * scale, card.xMax - textX - 14f * scale, 34f * scale), title, titleStyle);
@@ -164,7 +164,7 @@ public sealed class NewPlayerTutorial : MonoBehaviour
         GUI.Box(icon, GUIContent.none, badgeStyle);
         GUI.Label(icon, "!", alertIconStyle);
         GUI.Label(new Rect(card.x + 67f * scale, card.y + 8f * scale,
-            card.width - 78f * scale, card.height - 16f * scale), "Find a hiding spot!", alertStyle);
+            card.width - 78f * scale, card.height - 16f * scale), Loc.T("Find a hiding spot!"), alertStyle);
         GUI.color = old;
     }
 
@@ -176,19 +176,19 @@ public sealed class NewPlayerTutorial : MonoBehaviour
             Screen.height - centre.y - radius * 1.7f, 220f * scale, 34f * scale);
         Color old = GUI.color;
         GUI.color = new Color(1f, 1f, 1f, .85f);
-        GUI.Label(new Rect(label.x + 2f * scale, label.y + 2f * scale, label.width, label.height), "HIDE HERE", hideHereStyle);
+        GUI.Label(new Rect(label.x + 2f * scale, label.y + 2f * scale, label.width, label.height), Loc.T("HIDE HERE"), hideHereStyle);
         GUI.color = new Color(.27f, .13f, .07f);
-        GUI.Label(label, "HIDE HERE", hideHereStyle);
+        GUI.Label(label, Loc.T("HIDE HERE"), hideHereStyle);
         GUI.color = old;
     }
 
     (string, string) CopyForStep() => Step switch
     {
-        TutorialStep.Move => ("Move Around", "Use the glowing paw control to explore."),
-        TutorialStep.Jump => ("Jump Up!", "Tap the glowing Jump button."),
-        TutorialStep.Damage => ("Find the Computer", "Push it off the table."),
-        TutorialStep.Hide when HidePromptActive && cat && cat.CanHideNearby => ("HIDE HERE", "Tap the glowing HIDE button."),
-        TutorialStep.Hide when HidePromptActive => ("Find a Hiding Spot", "The noise is getting high!"),
+        TutorialStep.Move => (Loc.T("Move Around"), Loc.T("Use the glowing paw control to explore.")),
+        TutorialStep.Jump => (Loc.T("Jump Up!"), Loc.T("Tap the glowing Jump button.")),
+        TutorialStep.Damage => (Loc.T("Find the Computer"), Loc.T("Push it off the table.")),
+        TutorialStep.Hide when HidePromptActive && cat && cat.CanHideNearby => (Loc.T("HIDE HERE"), Loc.T("Tap the glowing HIDE button.")),
+        TutorialStep.Hide when HidePromptActive => (Loc.T("Find a Hiding Spot"), Loc.T("The noise is getting high!")),
         _ => (string.Empty, string.Empty)
     };
 
@@ -199,14 +199,14 @@ public sealed class NewPlayerTutorial : MonoBehaviour
         if (Step == TutorialStep.Damage && laptop && !laptop.IsDestroyed)
         {
             target = laptop.transform;
-            text = "PUSH IT DOWN!";
+            text = Loc.T("PUSH IT DOWN!");
             plainText = true;
         }
         else if (Step == TutorialStep.Hide && HidePromptActive && cat && cat.CanHideNearby)
         {
             HideSpot closest = FindObjectsByType<HideSpot>(FindObjectsSortMode.None)
                 .OrderBy(h => Vector3.SqrMagnitude(h.transform.position - cat.transform.position)).FirstOrDefault();
-            if (closest) { target = closest.transform; text = "HIDE HERE"; plainText = true; }
+            if (closest) { target = closest.transform; text = Loc.T("HIDE HERE"); plainText = true; }
         }
         Camera camera = Camera.main;
         if (!target || !camera) return;

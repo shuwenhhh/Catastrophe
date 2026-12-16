@@ -170,7 +170,7 @@ public sealed class OverviewHintView : MonoBehaviour
         placedTags.Clear();
         float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 4.5f);
         foreach (var mark in hideMarks)
-            DrawMarker(mark.position, "HIDE: " + mark.text, HideGreen, scale, 15f + 3f * pulse);
+            DrawMarker(mark.position, Loc.T("HIDE: ") + Loc.Item(mark.text), HideGreen, scale, 15f + 3f * pulse);
 
         bool showTreasures = LevelInfo.IsTutorialLevel;
         var hunt = FindAnyObjectByType<TreasureHuntUI>();
@@ -181,7 +181,7 @@ public sealed class OverviewHintView : MonoBehaviour
                 if (!treasure || treasure.IsDestroyed) continue;
                 remaining++;
                 if (showTreasures)
-                    DrawMarker(treasure.transform.position, "FIND: " + Pretty(treasure.itemName), TreasureGold, scale, 14f + 4f * (1f - pulse));
+                    DrawMarker(treasure.transform.position, Loc.T("FIND: ") + Loc.Item(treasure.itemName), TreasureGold, scale, 14f + 4f * (1f - pulse));
             }
 
         var cat = FindAnyObjectByType<CatController>();
@@ -193,15 +193,15 @@ public sealed class OverviewHintView : MonoBehaviour
         Tile(header, new Color(Cocoa.r, Cocoa.g, Cocoa.b, .94f));
         titleStyle.fontSize = Mathf.RoundToInt(27f * scale);
         string level = LevelInfo.Current ? LevelInfo.Current.displayName : "Living Room";
-        GUI.Label(header, $"MAP  -  {level.ToUpperInvariant()}  -  PAUSED", titleStyle);
+        GUI.Label(header, Loc.F("MAP  -  {0}  -  PAUSED", Loc.T(level).ToUpperInvariant()), titleStyle);
 
-        string treasureLine = showTreasures ? "Gold = items to find" : $"{remaining} treasure(s) left - no item hints here";
+        string treasureLine = showTreasures ? Loc.T("Gold = items to find") : Loc.F("{0} treasure(s) left - no item hints here", remaining);
         float legendWidth = Mathf.Min(760f * scale, Screen.width - 24f * scale);
         Rect legend = new(Screen.width * .5f - legendWidth * .5f,
             Screen.height - Screen.safeArea.yMin - 62f * scale, legendWidth, 48f * scale);
         Tile(legend, new Color(Cocoa.r, Cocoa.g, Cocoa.b, .94f));
         labelStyle.fontSize = Mathf.RoundToInt(19f * scale);
-        GUI.Label(legend, $"Green = hiding places   |   {treasureLine}   |   TAB / tap to return", labelStyle);
+        GUI.Label(legend, Loc.F("Green = hiding places   |   {0}   |   TAB / tap to return", treasureLine), labelStyle);
         // Any tap outside a label returns to the cat.
         if (Event.current.type == EventType.MouseDown) { toggleRequested = true; Event.current.Use(); }
     }
@@ -216,7 +216,7 @@ public sealed class OverviewHintView : MonoBehaviour
         Tile(button, Color.Lerp(Cream, TreasureGold, pulse));
         buttonStyle.fontSize = Mathf.RoundToInt(20f * scale);
         buttonStyle.normal.textColor = buttonStyle.hover.textColor = buttonStyle.active.textColor = Cocoa;
-        GUI.Label(button, "MAP  [Tab]", buttonStyle);
+        GUI.Label(button, Loc.T("MAP  [Tab]"), buttonStyle);
         if (GUI.Button(button, GUIContent.none, GUIStyle.none)) toggleRequested = true;
     }
 

@@ -135,13 +135,12 @@ public sealed class TreasureHuntUI : MonoBehaviour
             bool complete = treasure && treasure.IsDestroyed;
             if (complete) found++;
             string displayName = treasure && !string.IsNullOrWhiteSpace(treasure.itemName)
-                ? treasure.itemName : "Hidden treasure";
-            displayName = System.Text.RegularExpressions.Regex.Replace(displayName, "([a-z])([A-Z])", "$1 $2");
-            lines.Append(complete ? "[FOUND]  " : "[ ]  ").AppendLine(displayName);
+                ? Loc.Item(treasure.itemName) : Loc.T("Hidden treasure");
+            lines.Append(complete ? Loc.T("[FOUND]  ") : "[ ]  ").AppendLine(displayName);
         }
 
         heading.text = found == treasures.Count && treasures.Count > 0
-            ? "ALL TREASURES FOUND!" : $"FIND THIS RUN  {found}/{treasures.Count}";
+            ? Loc.T("ALL TREASURES FOUND!") : $"{Loc.T("FIND THIS RUN")}  {found}/{treasures.Count}";
         heading.color = found == treasures.Count && treasures.Count > 0 ? Found : Cocoa;
         objectives.text = lines.ToString().TrimEnd();
 

@@ -33,29 +33,29 @@ public sealed partial class GameFlowUI
         GUIStyle footer = RecordsStyle(null, 20, muted, TextAnchor.MiddleCenter);
         GUIStyle button = RecordsStyle(recordsFont, 27, Color.white, TextAnchor.MiddleCenter);
 
-        GUI.Label(new Rect(48, 29, 650, 58), "Game Rules", title);
-        GUI.Label(new Rect(50, 89, 780, 32), "A little treasure hunt. A lot of mischief.", subtitle);
+        GUI.Label(new Rect(48, 29, 650, 58), Loc.T("Game Rules"), title);
+        GUI.Label(new Rect(50, 89, 780, 32), Loc.T("A little treasure hunt. A lot of mischief."), subtitle);
         DrawCaughtPaw(new Vector2(817, 70), 34);
 
-        RulesCard(new Rect(44, 148, 394, 178), "01", "Find the treasures",
-            "Check this run’s list. Three valuable things are hidden around the room.",
+        RulesCard(new Rect(44, 148, 394, 178), "01", Loc.T("Find the treasures"),
+            Loc.T("Check this run’s list. Three valuable things are hidden around the room."),
             new Color(.98f, .90f, .77f), new Color(.78f, .48f, .30f), heading, body, number);
-        RulesCard(new Rect(462, 148, 394, 178), "02", "Explore the room",
-            "Move around and jump onto furniture to reach new places.",
+        RulesCard(new Rect(462, 148, 394, 178), "02", Loc.T("Explore the room"),
+            Loc.T("Move around and jump onto furniture to reach new places."),
             new Color(.91f, .94f, .83f), new Color(.52f, .65f, .43f), heading, body, number);
-        RulesCard(new Rect(44, 347, 394, 178), "03", "Push them down",
-            "Tap the action button near an item. Each drop adds to your damage total.",
+        RulesCard(new Rect(44, 347, 394, 178), "03", Loc.T("Push them down"),
+            Loc.T("Tap the action button near an item. Each drop adds to your damage total."),
             new Color(.91f, .94f, .83f), new Color(.52f, .65f, .43f), heading, body, number);
-        RulesCard(new Rect(462, 347, 394, 178), "04", "Stay sneaky",
-            "Noise brings the owner. Find a hiding spot and tap HIDE when you are close.",
+        RulesCard(new Rect(462, 347, 394, 178), "04", Loc.T("Stay sneaky"),
+            Loc.T("Noise brings the owner. Find a hiding spot and tap HIDE when you are close."),
             new Color(.98f, .90f, .77f), new Color(.78f, .48f, .30f), heading, body, number);
 
         GUI.Label(new Rect(46, 545, 808, 54),
-            "Push down all three treasures to win. If the owner catches you, the run ends.", footer);
+            Loc.T("Push down all three treasures to win. If the owner catches you, the run ends."), footer);
         Rect back = new(278, 618, 344, 56);
         CaughtTile(new Rect(back.x, back.y + 5, back.width, back.height), new Color(.30f, .20f, .12f, .18f), 22);
         CaughtTile(back, new Color(.49f, .61f, .41f), 22);
-        GUI.Label(back, "Back to Menu", button);
+        GUI.Label(back, Loc.T("Back to Menu"), button);
         if (GUI.Button(back, GUIContent.none, GUIStyle.none)) showingRules = false;
 
         GUI.matrix = previousMatrix;

@@ -210,7 +210,7 @@ public sealed class MobileCatControls : MonoBehaviour
         var cat = Object.FindFirstObjectByType<CatController>();
         float actionRadius=r*.88f*(actionTouch==NoTouch?1f:.96f);
         float jumpRadius=r*.88f*(jumpTouch==NoTouch?1f:.96f);
-        string hideLabel=cat&&cat.IsHidden?"OUT":cat&&cat.CanHideNearby?"HIDE":null;
+        string hideLabel=cat&&cat.IsHidden?Loc.T("OUT"):cat&&cat.CanHideNearby?Loc.T("HIDE"):null;
         Draw(ActionCentre, actionRadius, new Color(.98f, .52f, .26f, .97f), hideLabel);
         if(hideLabel==null)DrawIcon(ActionCentre,actionRadius,pushIcon);
         Draw(JumpCentre, jumpRadius, new Color(.46f, .63f, .37f, .97f), null);

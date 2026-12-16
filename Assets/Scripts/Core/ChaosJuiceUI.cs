@@ -16,6 +16,8 @@ public sealed class ChaosJuiceUI : MonoBehaviour
     Image noiseFill, countdownRing, searchRing;
     Sprite round, circle;
     Font font;
+    Text amountCaption, noiseCaption, searchCaption;
+    int captionLanguage = -1;
     public bool GirlArtworkLoaded => girlFrames != null;
     public bool NoiseArtworkLoaded => noiseTexture != null;
     public bool GirlVisible => GameFlowUI.GameplayInputEnabled && OwnerAlert.I &&
@@ -38,13 +40,13 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         var coin = Graphic("Coin rim", amountPanel, new Rect(14,14,48,48), circle, Cocoa);
         Graphic("Coin", coin.transform, new Rect(3,3,42,42), circle, new Color(1f,.75f,.28f));
         Label("Coin mark", coin.transform, new Rect(0,0,48,48), "$", 29, Cocoa, TextAnchor.MiddleCenter);
-        Label("Amount caption", amountPanel, new Rect(76,9,200,23), "TOTAL DAMAGE", 18, Cocoa);
+        amountCaption = Label("Amount caption", amountPanel, new Rect(76,9,200,23), "TOTAL DAMAGE", 18, Cocoa);
         amountText = Label("Amount", amountPanel, new Rect(76,31,198,39), "$0", 32, Cocoa);
         noisePanel = Panel("Noise", root, new Rect(0,0,356,78));
         var icon = new GameObject("Approved noise paw",typeof(RectTransform),typeof(CanvasRenderer),typeof(RawImage)).GetComponent<RawImage>();
         icon.transform.SetParent(noisePanel,false); icon.texture = noiseTexture; icon.raycastTarget = false;
         Place(icon.rectTransform,new Rect(8,7,64,64));
-        Label("Noise caption",noisePanel,new Rect(81,8,150,25),"NOISE",18,Cocoa);
+        noiseCaption = Label("Noise caption",noisePanel,new Rect(81,8,150,25),"NOISE",18,Cocoa);
         noiseText = Label("Noise amount",noisePanel,new Rect(251,34,95,30),"0 / 100",18,Cocoa,TextAnchor.MiddleCenter);
         var track = Graphic("Noise track",noisePanel,new Rect(81,40,165,20),round,Cocoa);
         Graphic("Noise empty",track.transform,new Rect(2,2,161,16),round,new Color(.90f,.83f,.69f));
@@ -75,7 +77,7 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         Graphic("Badge cream",badge.transform,new Rect(2,2,39,39),circle,Cream);
         searchSeconds=Label("Search seconds",badge.transform,new Rect(0,0,43,43),"3s",19,Cocoa,TextAnchor.MiddleCenter);
         var caption=Panel("Search caption",searchPanel,new Rect(10,137,150,36));
-        Label("Search status",caption,new Rect(7,1,136,33),"Searching...",17,Cocoa,TextAnchor.MiddleCenter);
+        searchCaption = Label("Search status",caption,new Rect(7,1,136,33),"Searching...",17,Cocoa,TextAnchor.MiddleCenter);
         canvas.enabled=false;
     }
     void LateUpdate()
@@ -86,6 +88,11 @@ public sealed class ChaosJuiceUI : MonoBehaviour
         HudLayout(new Vector2(Screen.width,Screen.height),Screen.safeArea,out float scale,out Rect amount,out Rect noise,out Rect timer,out Rect portrait);
         root.localScale=new Vector3(scale,scale,1f);
         Place(amountPanel,amount);Place(noisePanel,noise);Place(timerPanel,timer);Place(searchPanel,portrait);
+        if (captionLanguage != Loc.Version)
+        {
+            captionLanguage = Loc.Version;
+            amountCaption.text = Loc.T("TOTAL DAMAGE"); noiseCaption.text = Loc.T("NOISE"); searchCaption.text = Loc.T("Searching...");
+        }
         amountText.text = "$" + (GameManager.I ? GameManager.I.DamageAmount : 0L).ToString("N0");
         float value=NoiseManager.I?NoiseManager.I.noise:0f;
         noiseText.text=Mathf.CeilToInt(value)+" / 100";

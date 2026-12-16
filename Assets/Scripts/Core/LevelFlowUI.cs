@@ -84,18 +84,21 @@ public sealed class LevelFlowUI : MonoBehaviour
             return;
         }
 
-        if (!victory && !flow.MenuIdle) return;
-        int next = NextLevel();
-        if (next < 0) return;
-
         style ??= new GUIStyle(GUI.skin.label)
         {
             font = Resources.Load<Font>("Fonts/LilitaOne-Regular"), alignment = TextAnchor.MiddleCenter
         };
         float scale = Mathf.Max(.05f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
-        string title = $"LEVEL {next + 1}: {LevelInfo.Levels[next].title}";
+        bool paused = flow.State == GameFlowUI.ScreenState.Paused;
+        if (flow.MenuIdle || paused) DrawLanguageButton(scale, paused);
+
+        if (!victory && !flow.MenuIdle) return;
+        int next = NextLevel();
+        if (next < 0) return;
+
+        string title = Loc.F("LEVEL {0}: {1}", next + 1, Loc.T(LevelInfo.Levels[next].title));
         bool forward = next > current;
-        string text = !victory ? title : forward ? $"NEXT {title}  >" : $"BACK TO {title}";
+        string text = !victory ? title : forward ? Loc.F("NEXT {0}  >", title) : Loc.F("BACK TO {0}", title);
         float width = (victory ? 400f : 250f) * scale, height = (victory ? 62f : 46f) * scale;
         Rect button = new(Screen.safeArea.xMax - width - 20f * scale,
             Screen.height - Screen.safeArea.yMax + 20f * scale, width, height);
@@ -108,6 +111,21 @@ public sealed class LevelFlowUI : MonoBehaviour
         style.normal.textColor = style.hover.textColor = style.active.textColor = Cocoa;
         GUI.Label(button, text, style);
         if (GUI.Button(button, GUIContent.none, GUIStyle.none)) OpenJourney(victory);
+    }
+
+    // English / Chinese switch, under the level button on the menu and in the
+    // same corner of the pause screen. It names the language it switches to.
+    void DrawLanguageButton(float scale, bool paused)
+    {
+        float width = 150f * scale, height = 42f * scale;
+        Rect button = new(Screen.safeArea.xMax - width - 20f * scale,
+            Screen.height - Screen.safeArea.yMax + (paused ? 20f : 76f) * scale, width, height);
+        Round(button, Cocoa);
+        Round(new Rect(button.x + 3f * scale, button.y + 3f * scale, button.width - 6f * scale, button.height - 6f * scale), new Color(1f, .96f, .86f));
+        style.fontSize = Mathf.RoundToInt(19f * scale);
+        style.normal.textColor = style.hover.textColor = style.active.textColor = Cocoa;
+        GUI.Label(button, Loc.Chinese ? "English" : "中文", style);
+        if (GUI.Button(button, GUIContent.none, GUIStyle.none)) Loc.Toggle();
     }
 
     static void Round(Rect rect, Color colour) =>

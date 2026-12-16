@@ -223,8 +223,8 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
         SetupResultStyles(panel.height / 790f);
         SetupCaughtStyles(panel.height / 790f);
-        GUI.Label(new Rect(panel.x + 30f, panel.y + 24f, panel.width - 60f, 55f), "DAMAGE RECEIPT", resultTitleStyle);
-        GUI.Label(new Rect(panel.x + 44f, panel.y + 82f, panel.width - 88f, 30f), "TODAY'S LITTLE CATASTROPHE", resultCaptionStyle);
+        GUI.Label(new Rect(panel.x + 30f, panel.y + 24f, panel.width - 60f, 55f), Loc.T("DAMAGE RECEIPT"), resultTitleStyle);
+        GUI.Label(new Rect(panel.x + 44f, panel.y + 82f, panel.width - 88f, 30f), Loc.T("TODAY'S LITTLE CATASTROPHE"), resultCaptionStyle);
 
         Rect list = new Rect(panel.x + 38f, panel.y + 126f, panel.width - 76f, panel.height * .47f);
         CaughtTile(list, new Color(1f,.82f,.45f), 27f);
@@ -236,27 +236,28 @@ public sealed partial class GameFlowUI : MonoBehaviour
             foreach (GameManager.ChaosEntry entry in GameManager.I.Receipt)
             {
                 if (rowY + 34f > list.yMax - 10f) break;
-                string dots = new string('·', Mathf.Clamp(24 - entry.itemName.Length, 4, 24));
+                string itemLabel = Loc.Item(entry.itemName);
+                string dots = new string('·', Mathf.Clamp(24 - itemLabel.Length * (Loc.Chinese ? 2 : 1), 4, 24));
                 GUI.Label(new Rect(list.x + 24f, rowY, list.width - 48f, 32f),
-                    $"{entry.itemName}  {dots}  ${GameManager.UsdValue(entry.points, entry.itemName):N0}", resultRowStyle);
+                    $"{itemLabel}  {dots}  ${GameManager.UsdValue(entry.points, entry.itemName):N0}", resultRowStyle);
                 rowY += 36f; shown++;
             }
             if (shown < GameManager.I.Receipt.Count)
                 GUI.Label(new Rect(list.x + 24f, list.yMax - 38f, list.width - 48f, 28f),
-                    $"+ {GameManager.I.Receipt.Count - shown} more", resultCaptionStyle);
+                    Loc.F("+ {0} more", GameManager.I.Receipt.Count - shown), resultCaptionStyle);
         }
 
         float statsY = list.yMax + 18f;
         float gap = 14f, statWidth = (list.width - gap) * .5f;
         Rect items = new Rect(list.x, statsY, statWidth, 104f);
         Rect damage = new Rect(items.xMax + gap, statsY, statWidth, 104f);
-        DrawResultStat(items, "ITEMS BROKEN", GameManager.I != null ? GameManager.I.Receipt.Count.ToString() : "0");
-        DrawResultStat(damage, "TOTAL DAMAGE", GameManager.I != null ? $"${GameManager.I.DamageAmount:N0}" : "$0");
+        DrawResultStat(items, Loc.T("ITEMS BROKEN"), GameManager.I != null ? GameManager.I.Receipt.Count.ToString() : "0");
+        DrawResultStat(damage, Loc.T("TOTAL DAMAGE"), GameManager.I != null ? $"${GameManager.I.DamageAmount:N0}" : "$0");
 
         Rect again = new Rect(panel.x + 38f, panel.yMax - 88f, (panel.width - 90f) * .61f, 58f);
         Rect home = new Rect(again.xMax + 14f, again.y, panel.xMax - 38f - again.xMax - 14f, 58f);
-        if (DrawCaughtButton(again, "PLAY AGAIN", new Color(.52f,.65f,.43f), Color.white)) RestartGame();
-        if (DrawCaughtButton(home, "HOME", new Color(1f,.97f,.88f), new Color(.30f,.16f,.08f))) ReturnToMainMenu();
+        if (DrawCaughtButton(again, Loc.T("PLAY AGAIN"), new Color(.52f,.65f,.43f), Color.white)) RestartGame();
+        if (DrawCaughtButton(home, Loc.T("HOME"), new Color(1f,.97f,.88f), new Color(.30f,.16f,.08f))) ReturnToMainMenu();
     }
 
     private void SetupResultStyles(float factor)
@@ -300,8 +301,8 @@ public sealed partial class GameFlowUI : MonoBehaviour
         int score = GameManager.I != null ? GameManager.I.chaosScore : 0;
         GUI.Label(new Rect(panel.x, panel.y + 95f, panel.width, 65f),
             $"Chaos Score  {score}\nBest Score  {PlayerPrefs.GetInt(HighScoreKey, 0)}", bodyStyle);
-        if (WarmButton(new Rect(panel.x + 60f, panel.y + 190f, panel.width - 120f, 50f), "Play Again")) RestartGame();
-        if (WarmButton(new Rect(panel.x + 60f, panel.y + 252f, panel.width - 120f, 50f), "Main Menu")) ReturnToMainMenu();
+        if (WarmButton(new Rect(panel.x + 60f, panel.y + 190f, panel.width - 120f, 50f), Loc.T("Play Again"))) RestartGame();
+        if (WarmButton(new Rect(panel.x + 60f, panel.y + 252f, panel.width - 120f, 50f), Loc.T("Main Menu"))) ReturnToMainMenu();
     }
 
     private void DrawPanel(float width, float height, string title, out Rect panel)

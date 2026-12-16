@@ -45,13 +45,13 @@ public sealed partial class GameFlowUI
         confirmationTitle.fontSize=Mathf.RoundToInt(36*s);
         confirmationCopy.fontSize=Mathf.RoundToInt(20*s);
         confirmationAction.fontSize=Mathf.RoundToInt(28*s);
-        GUI.Label(new Rect(p.x+22*s,p.y+68*s,p.width-44*s,54*s),"Start a New Game?",confirmationTitle);
+        GUI.Label(new Rect(p.x+22*s,p.y+68*s,p.width-44*s,54*s),Loc.T("Start a New Game?"),confirmationTitle);
         GUI.Label(new Rect(p.x+22*s,p.y+137*s,p.width-44*s,54*s),
-            "Your current save will be replaced.\nCompleted games will stay in Game Records.",confirmationCopy);
+            Loc.T("Your current save will be replaced.\nCompleted games will stay in Game Records."),confirmationCopy);
         Rect start=new Rect(p.x+30*s,p.y+217*s,268*s,72*s);
         Rect cancel=new Rect(p.x+320*s,p.y+217*s,190*s,72*s);
-        if(ConfirmationButton(start,"Start New Game",true,s))OpenCatNaming();
-        if(ConfirmationButton(cancel,"Cancel",false,s))CancelNewFromCover();
+        if(ConfirmationButton(start,Loc.T("Start New Game"),true,s))OpenCatNaming();
+        if(ConfirmationButton(cancel,Loc.T("Cancel"),false,s))CancelNewFromCover();
         // Consume backdrop taps; menu controls remain disabled until dismissal.
         if(Event.current.type==EventType.MouseDown||Event.current.type==EventType.MouseUp)Event.current.Use();
     }

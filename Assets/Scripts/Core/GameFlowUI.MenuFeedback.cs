@@ -77,7 +77,7 @@ public sealed partial class GameFlowUI
             pressed||feedback?new Color(1f,.985f,.94f):new Color(.29f,.15f,.08f));
         // GUI.enabled's editor skin tint must not introduce a rectangular disabled overlay.
         bool wasEnabled=GUI.enabled;GUI.enabled=true;
-        GUI.Label(visual,MenuLabels[index],liveMenuLabel);
+        GUI.Label(visual,Loc.T(MenuLabels[index]),liveMenuLabel);
         GUI.enabled=wasEnabled;
     }
 
