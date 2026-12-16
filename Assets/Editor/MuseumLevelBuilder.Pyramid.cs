@@ -4,18 +4,21 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Rebuilds Assets/Pyramid.unity: level 3, a temple forecourt at the foot of a
-// great pyramid. The pyramid's lowest courses are giant steps the cat climbs,
-// a cat-headed sphinx fills the middle of the court, and the best relics sit
-// on its head, on a ruined colonnade and on a restorer's scaffold.
-// Court: x -6.9..6.9, z -5..3; the pyramid face rises north of z = 3.
+// Rebuilds Assets/Pyramid.unity: level 3, the great chamber inside a pyramid.
+// Sand covers the floor and pours in through the corbelled roof, a cat-headed
+// sphinx fills the middle of the room, and a stepped dais climbs the north
+// wall to the tomb doorway. The best relics sit on the sphinx's head, on a
+// ruined colonnade and on a builders' scaffold.
+// Chamber: x -6.9..6.9, z -5..5.7; the dais rises north of z = 3.
 public static partial class MuseumLevelBuilder
 {
     const string PyramidScenePath = "Assets/Pyramid.unity";
     const string MuralFolder = "Assets/Art/Pyramid/Murals";
-    const float CourtWall = 4.2f, PyramidFront = 3f, PyramidHalf = 14f;
-    // Tops of the four lowest courses: three to climb, then a face too tall to jump.
-    static readonly float[] CourseTops = { .8f, 1.6f, 2.4f, 4.2f };
+    const float CourtWall = 4.2f, PyramidFront = 3f;
+    // Tops of the three tiers of the dais.
+    static readonly float[] CourseTops = { .8f, 1.6f, 2.4f };
+    const float ChamberNorth = PyramidFront + 2.7f, VaultStep = .6f, VaultInset = .75f;
+    const int VaultRings = 6;
 
     [MenuItem("Catastrophe/Build Pyramid Level")]
     public static void BuildPyramid()
@@ -33,14 +36,14 @@ public static partial class MuseumLevelBuilder
         level.catYaw = 0f;
         level.cameraYaw = 0f;
         level.cameraPitch = 18f;
-        level.backdrop = new Color(.47f, .70f, .90f);
+        level.backdrop = new Color(.05f, .04f, .03f);
         level.markTreasuresOnMap = false;
 
         AssetDatabase.Refresh();
         DefineEgyptPalette();
 
         BuildCourt();
-        BuildGreatPyramid();
+        BuildDais();
         exhibits = Group("Relics (knock these over)");
         BuildCourseRelics();
         BuildSphinx();
@@ -48,10 +51,10 @@ public static partial class MuseumLevelBuilder
         BuildRestorerScaffold();
         BuildDigCamp();
         BuildCourtDecor();
-        BuildDesertLight();
+        BuildChamberLight();
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(.60f, .54f, .46f);
+        RenderSettings.ambientLight = new Color(.40f, .33f, .25f);
         RenderSettings.fog = false;
 
         SaveLevel(scene, PyramidScenePath);
@@ -76,8 +79,6 @@ public static partial class MuseumLevelBuilder
         Mat("Terracotta", new Color(.70f, .38f, .22f), .15f);
         Mat("Faience", new Color(.14f, .52f, .70f), .75f);
         Mat("Papyrus", new Color(.83f, .74f, .48f), .1f);
-        Mat("Palm trunk", new Color(.45f, .32f, .18f), .1f);
-        Mat("Palm leaf", new Color(.20f, .45f, .16f), .25f);
         Mat("Shadow", new Color(.04f, .03f, .03f), .05f);
         Mat("Scaffold steel", new Color(.45f, .47f, .50f), .6f, .7f);
     }
@@ -98,26 +99,11 @@ public static partial class MuseumLevelBuilder
         return c;
     });
 
-    // Square paving slabs with sand blown into the joints.
-    static Texture2D PavingTexture() => Tex("Court paving", 512, 512, (u, v) =>
-    {
-        float su = u * 4f, sv = v * 4f;
-        int column = Mathf.FloorToInt(su), row = Mathf.FloorToInt(sv);
-        float lu = su - column, lv = sv - row;
-        float joint = Mathf.Min(Mathf.Min(lu, 1f - lu), Mathf.Min(lv, 1f - lv)) * 13f;
-        float grain = .92f + .14f * Noise(u * 60f, v * 60f);
-        Color slab = new Color(.80f, .67f, .46f) * (BlockTone(column, row) * grain);
-        Color sand = new Color(.93f, .80f, .56f);
-        float drift = Smooth(.52f, .78f, Noise(u * 5f + 4f, v * 5f));
-        Color c = Color.Lerp(Color.Lerp(sand * .58f, slab, Mathf.Clamp01(joint)), sand * grain, drift * .45f);
-        c.a = 1f;
-        return c;
-    });
-
     static Texture2D SandTexture() => Tex("Sand", 256, 256, (u, v) =>
     {
-        float ripple = Mathf.Sin((v * 24f + Noise(u * 3f, v * 3f) * 5f) * Mathf.PI * 2f);
-        float tone = .93f + .05f * ripple + .08f * Noise(u * 70f, v * 70f);
+        // Wind ripples, tileable in v, over soft drifts and fine grain.
+        float ripple = Mathf.Sin((v * 14f + Mathf.Sin(u * Mathf.PI * 2f) * .35f + Noise(u * 3f, v * 3f) * .6f) * Mathf.PI * 2f);
+        float tone = .90f + .06f * ripple + .08f * Noise(u * 6f, v * 6f) + .07f * Noise(u * 90f, v * 90f);
         return new Color(.93f * tone, .80f * tone, .56f * tone, 1f);
     });
 
@@ -305,34 +291,44 @@ public static partial class MuseumLevelBuilder
 
     static void BuildCourt()
     {
-        Transform court = Group("Court shell");
-        Material paving = TexMat("Court paving", Color.white, .18f, PavingTexture(), new Vector2(7.5f, 9.5f));
-        Box("Court Floor", court, new Vector3(0f, -.15f, 13f), new Vector3(30f, .3f, 38f), paving);
-        Material sand = TexMat("Sand", Color.white, .05f, SandTexture(), new Vector2(40f, 40f));
-        NoShadow(Box("Desert", court, new Vector3(0f, -.2f, 20f), new Vector3(400f, .3f, 400f), sand, false));
+        Transform court = Group("Chamber shell");
+        Material sand = TexMat("Sand", Color.white, .04f, SandTexture(), new Vector2(7f, 6f));
+        Box("Chamber Floor", court, new Vector3(0f, -.15f, .35f), new Vector3(14.6f, .3f, 11.5f), sand);
 
         Texture2D glyphs = GlyphWallTexture();
         Material sideWall = TexMat("Temple wall side", Color.white, .12f, glyphs, new Vector2(1.31f, 1f));
         Material endWall = TexMat("Temple wall end", Color.white, .12f, glyphs, new Vector2(1.71f, 1f));
         Material stone = Mat("Sandstone", Color.white), gold = Mat("Gold", Color.white);
-        float sideLength = PyramidFront + 2.8f + 5.2f, sideCentre = (PyramidFront + 2.8f - 5.2f) * .5f;
+        float length = ChamberNorth + 5.2f + .4f, centreZ = (ChamberNorth + .4f - 5.2f) * .5f;
         foreach (float x in new[] { -7.1f, 7.1f })
-        {
-            Box("Court Wall", court, new Vector3(x, CourtWall * .5f, sideCentre), new Vector3(.4f, CourtWall, sideLength), sideWall);
-            Box("Court Wall cap", court, new Vector3(x, CourtWall + .08f, sideCentre), new Vector3(.62f, .16f, sideLength + .1f), stone, false);
-        }
-        Box("Court Wall south", court, new Vector3(0f, CourtWall * .5f, -5.2f), new Vector3(14.6f, CourtWall, .4f), endWall);
-        Box("Court Wall south cap", court, new Vector3(0f, CourtWall + .08f, -5.2f), new Vector3(14.8f, .16f, .62f), stone, false);
+            NoShadow(Box("Chamber Wall", court, new Vector3(x, CourtWall * .5f, centreZ), new Vector3(.4f, CourtWall, length), sideWall));
+        NoShadow(Box("Chamber Wall south", court, new Vector3(0f, CourtWall * .5f, -5.2f), new Vector3(14.6f, CourtWall, .4f), endWall));
+        NoShadow(Box("Chamber Wall north", court, new Vector3(0f, CourtWall * .5f, ChamberNorth + .2f), new Vector3(14.6f, CourtWall, .4f), endWall));
 
-        // Pylon gateway in the south wall: the way the cat came in.
+        // Sealed gateway in the south wall: the way the cat came in.
         foreach (float x in new[] { -1.75f, 1.75f })
-        {
-            Box("Pylon Wall", court, new Vector3(x, 2.6f, -5.1f), new Vector3(1.7f, 5.2f, .5f), sideWall);
-            Box("Pylon cap", court, new Vector3(x, 5.26f, -5.1f), new Vector3(1.9f, .16f, .7f), gold, false);
-        }
+            Box("Pylon Wall", court, new Vector3(x, 1.5f, -5.1f), new Vector3(1.7f, 3.0f, .5f), sideWall);
         Box("Gate shadow", court, new Vector3(0f, 1.25f, -4.99f), new Vector3(1.8f, 2.5f, .03f), Mat("Shadow", Color.white), false);
-        Box("Gate lintel", court, new Vector3(0f, 2.72f, -5.0f), new Vector3(2.0f, .44f, .3f), stone, false);
-        WingedSun(court, new Vector3(0f, 2.72f, -4.84f), 0f, .7f);
+        Box("Gate lintel", court, new Vector3(0f, 2.76f, -5.05f), new Vector3(5.3f, .5f, .6f), stone, false);
+        Box("Gate lintel band", court, new Vector3(0f, 3.03f, -5.05f), new Vector3(5.4f, .06f, .66f), gold, false);
+        WingedSun(court, new Vector3(0f, 2.76f, -4.74f), 0f, .6f);
+
+        // Corbelled roof: each ring of blocks leans further in, as in a pyramid's
+        // grand gallery, leaving a slot of daylight at the top.
+        Transform vault = Group("Corbelled roof");
+        float south = -5f, north = ChamberNorth, west = -6.9f, east = 6.9f;
+        for (int ring = 1; ring <= VaultRings; ring++)
+        {
+            float y = CourtWall + VaultStep * (ring - .5f), inset = VaultInset * ring;
+            Material block = CourseMaterial(ring % 2 == 0 ? 12f : 9f);
+            NoShadow(Box("Roof course", vault, new Vector3(west + inset * .5f - .2f, y, centreZ), new Vector3(inset + .4f, VaultStep, length), block, false));
+            NoShadow(Box("Roof course", vault, new Vector3(east - inset * .5f + .2f, y, centreZ), new Vector3(inset + .4f, VaultStep, length), block, false));
+            NoShadow(Box("Roof course", vault, new Vector3(0f, y, south + inset * .5f - .2f), new Vector3(14.6f, VaultStep, inset + .4f), block, false));
+            NoShadow(Box("Roof course", vault, new Vector3(0f, y, north - inset * .5f + .2f), new Vector3(14.6f, VaultStep, inset + .4f), block, false));
+        }
+        float top = CourtWall + VaultStep * VaultRings, reach = VaultInset * VaultRings;
+        NoShadow(Box("Sky slot", vault, new Vector3(0f, top + .05f, (south + north) * .5f), new Vector3(east - west - reach * 2f + .2f, .1f, north - south - reach * 2f + .2f),
+            Unlit("Daylight", new Color(1f, .96f, .82f)), false));
 
         Transform walls = Group("Wall paintings");
         List<Texture2D> murals = LoadMurals();
@@ -344,13 +340,8 @@ public static partial class MuseumLevelBuilder
         MuralPanel(walls, new Vector3(6.89f, 2.3f, -.9f), -90f, 2.1f, 1.6f, Mural(murals, "Nefertari1"));
         MuralPanel(walls, new Vector3(6.89f, 2.3f, 1.6f), -90f, 2.0f, 1.6f, Mural(murals, "Nakht"));
         MuralPanel(walls, new Vector3(6.89f, 3.3f, 4.4f), -90f, 1.8f, 1.3f, Mural(murals, "Nefertari4"));
-        MuralPanel(walls, new Vector3(-4.7f, 2.3f, -4.99f), 0f, 3.4f, 1.5f, Mural(murals, "Hunefer"));
-        MuralPanel(walls, new Vector3(4.7f, 2.3f, -4.99f), 0f, 3.4f, 1.5f, Mural(murals, "WeighingAni"));
-
-        // Two more pyramids far out in the desert.
-        Material far = Mat("Far pyramid", new Color(.88f, .76f, .56f), .05f);
-        NoShadow(Pyr("Distant pyramid", court, new Vector3(-62f, 0f, -18f), new Vector3(56f, 36f, 56f), far, 12f));
-        NoShadow(Pyr("Distant pyramid", court, new Vector3(58f, 0f, -42f), new Vector3(44f, 28f, 44f), far, -8f));
+        MuralPanel(walls, new Vector3(-4.7f, 1.9f, -4.99f), 0f, 3.4f, 1.5f, Mural(murals, "Hunefer"));
+        MuralPanel(walls, new Vector3(4.7f, 1.9f, -4.99f), 0f, 3.4f, 1.5f, Mural(murals, "WeighingAni"));
     }
 
     // Gold sun disc between turquoise wings, flat against a wall.
@@ -380,43 +371,39 @@ public static partial class MuseumLevelBuilder
         return TexMat(name, Color.white, .1f, courseTexture, new Vector2(tiles, 1f));
     }
 
-    static void BuildGreatPyramid()
+    // Three tiers of giant blocks against the north wall, with the tomb doorway
+    // opening off the second.
+    static void BuildDais()
     {
-        Transform pyramid = Group("Great pyramid");
-        float centreZ = PyramidFront + PyramidHalf, half = PyramidHalf, below = 0f;
-        for (int course = 0; half > .8f; course++)
+        Transform pyramid = Group("Stepped dais");
+        float below = 0f;
+        for (int course = 0; course < CourseTops.Length; course++)
         {
-            float top = course < CourseTops.Length ? CourseTops[course] : CourseTops[^1] + (course - CourseTops.Length + 1) * 1f;
-            float y = (below + top) * .5f, height = top - below;
-            // The fourth course is the boundary the follow camera respects.
-            string name = course == 3 ? "Pyramid face Wall" : $"Pyramid course {course + 1}";
-            bool solid = course <= 3;
+            float top = CourseTops[course], y = (below + top) * .5f, height = top - below;
+            float front = PyramidFront + .9f * course, depth = ChamberNorth - front, z = front + depth * .5f;
+            string name = $"Dais tier {course + 1}";
             if (course == 2)
             {
-                // Split round the tomb doorway, which opens off the second course.
-                float piece = half - .65f;
+                float piece = 6.9f - .65f;
                 foreach (float side in new[] { -1f, 1f })
-                    Box(name, pyramid, new Vector3(side * (.65f + piece * .5f), y, centreZ), new Vector3(piece, height, half * 2f), CourseMaterial(piece));
-                Box(name + " core", pyramid, new Vector3(0f, y, centreZ + .475f), new Vector3(1.3f, height, half * 2f - .95f), CourseMaterial(1.3f));
+                    Box(name, pyramid, new Vector3(side * (.65f + piece * .5f), y, z), new Vector3(piece, height, depth), CourseMaterial(piece));
             }
-            else Box(name, pyramid, new Vector3(0f, y, centreZ), new Vector3(half * 2f, height, half * 2f), CourseMaterial(half * 2f), solid);
+            else Box(name, pyramid, new Vector3(0f, y, z), new Vector3(13.8f, height, depth), CourseMaterial(13.8f));
             below = top;
-            half -= .9f;
         }
-        NoShadow(Pyr("Golden capstone", pyramid, new Vector3(0f, below, centreZ), new Vector3((half + .9f) * 2f, 1.6f, (half + .9f) * 2f), Mat("Gold", Color.white)));
 
-        // Tomb doorway: a dark slot in the third course under a painted lintel.
+        // Tomb doorway: a dark slot in the third tier under a painted lintel.
         float mouth = PyramidFront + 1.8f;
         Material gold = Mat("Gold", Color.white), stone = Mat("Sandstone", Color.white);
-        Box("Tomb lintel", pyramid, new Vector3(0f, 2.475f, mouth + .475f), new Vector3(1.7f, .15f, .95f), stone);
+        Box("Tomb lintel", pyramid, new Vector3(0f, 2.475f, mouth + .45f), new Vector3(1.7f, .15f, .9f), stone);
         Box("Tomb lintel band", pyramid, new Vector3(0f, 2.475f, mouth - .012f), new Vector3(1.74f, .17f, .03f), gold, false);
-        Box("Tomb shadow", pyramid, new Vector3(0f, 2.0f, mouth + .94f), new Vector3(1.3f, .8f, .03f), Mat("Shadow", Color.white), false);
+        Box("Tomb shadow", pyramid, new Vector3(0f, 2.0f, ChamberNorth - .02f), new Vector3(1.3f, .8f, .03f), Mat("Shadow", Color.white), false);
         foreach (float side in new[] { -1f, 1f })
         {
             Box("Tomb jamb", pyramid, new Vector3(side * .71f, 2.0f, mouth - .012f), new Vector3(.12f, .8f, .03f), Mat("Turquoise", Color.white), false);
             Box("Tomb jamb", pyramid, new Vector3(side * .83f, 2.0f, mouth - .012f), new Vector3(.06f, .8f, .03f), Mat("Carnelian", Color.white), false);
         }
-        WingedSun(pyramid, new Vector3(0f, 3.3f, PyramidFront + 2.7f - .02f), 0f, .8f);
+        WingedSun(pyramid, new Vector3(0f, 3.3f, ChamberNorth - .02f), 0f, .8f);
         Transform hiding = Group("Hide spots");
         HideSpot tomb = Trigger(hiding, "Hide Spot - Tomb Doorway", "Tomb Doorway", new Vector3(0f, 2.0f, mouth - .1f), new Vector3(1.2f, .78f, .8f));
         tomb.SetAnchors(Anchor(tomb.transform, "Inside", new Vector3(0f, 1.835f, mouth + .5f), 180f),
@@ -544,7 +531,7 @@ public static partial class MuseumLevelBuilder
     // Three plank decks against the east wall, where a mural is being restored.
     static void BuildRestorerScaffold()
     {
-        Transform scaffold = Group("Restorer's scaffold");
+        Transform scaffold = Group("Builders' scaffold");
         Material steel = Mat("Scaffold steel", Color.white), plank = Mat("Crate wood", Color.white);
         Vector3[] decks = { new(6.2f, 1.0f, -3.0f), new(6.2f, 1.9f, -1.6f), new(6.2f, 2.55f, -.2f) };
         foreach (Vector3 deck in decks)
@@ -564,15 +551,15 @@ public static partial class MuseumLevelBuilder
     // Archaeologists' corner: a table to hide under, a sarcophagus and a crate.
     static void BuildDigCamp()
     {
-        Transform table = Group("Dig Table");
+        Transform table = Group("Offering Table");
         Material wood = Mat("Crate wood", Color.white);
         Vector3 centre = new(-3.3f, 0f, -1.4f);
-        GameObject top = Box("Dig table top", table, centre + Vector3.up * .68f, new Vector3(1.5f, .08f, 2.4f), wood);
-        top.AddComponent<HideHint>().label = "Under the Dig Table";
-        Box("Dig table cloth", table, centre + Vector3.up * .722f, new Vector3(1.3f, .004f, .7f), Mat("Linen", Color.white), false);
+        GameObject top = Box("Offering table top", table, centre + Vector3.up * .68f, new Vector3(1.5f, .08f, 2.4f), wood);
+        top.AddComponent<HideHint>().label = "Under the Offering Table";
+        Box("Offering table cloth", table, centre + Vector3.up * .722f, new Vector3(1.3f, .004f, .7f), Mat("Linen", Color.white), false);
         foreach (float dx in new[] { -.66f, .66f })
             foreach (float dz in new[] { -1.1f, 1.1f })
-                Box("Dig table leg", table, centre + new Vector3(dx, .32f, dz), new Vector3(.1f, .64f, .1f), wood);
+                Box("Offering table leg", table, centre + new Vector3(dx, .32f, dz), new Vector3(.1f, .64f, .1f), wood);
         string[] finds = { "pot", "notebook", "ushabti", "mug", "lantern", "papyrus", "urn", "obelisk" };
         int next = 0;
         foreach (float dz in new[] { -.9f, -.3f, .3f, .9f })
@@ -584,7 +571,7 @@ public static partial class MuseumLevelBuilder
         OpenBox(hiding, "Sarcophagus", new Vector3(3.3f, 0f, -.6f), granite, gold, "Open Sarcophagus");
         Part(PrimitiveType.Sphere, hiding, new Vector3(3.3f, .84f, -.85f), new Vector3(.3f, .08f, .34f), gold);
         Part(PrimitiveType.Cube, hiding, new Vector3(3.3f, .835f, -.3f), new Vector3(.5f, .012f, .6f), Mat("Lapis", Color.white));
-        OpenBox(hiding, "Expedition Crate", new Vector3(6.3f, 0f, 2.3f), wood, wood, "Expedition Crate");
+        OpenBox(hiding, "Cedar Chest", new Vector3(6.3f, 0f, 2.3f), wood, wood, "Cedar Chest");
 
         // Offering stands by the gate, one relic each.
         Transform stands = Group("Offering stands");
@@ -613,7 +600,7 @@ public static partial class MuseumLevelBuilder
         }
         foreach (float x in new[] { -1.9f, 1.9f })
         {
-            Transform guardian = new GameObject("Statue - Anubis").transform;
+            Transform guardian = new GameObject("Statue - Sand Cat").transform;
             guardian.SetParent(decor, false);
             guardian.position = new Vector3(x, 0f, 2.2f);
             Part(PrimitiveType.Cube, guardian, new Vector3(0f, .25f, 0f), new Vector3(.6f, .5f, 1.2f), CourseMaterial(1.3f));
@@ -621,54 +608,85 @@ public static partial class MuseumLevelBuilder
             Transform body = new GameObject("Figure").transform;
             body.SetParent(guardian, false);
             body.localPosition = new Vector3(0f, .5f, .08f);
-            AnubisFigure(body, Mat("Basalt", Color.white));
+            BastetFigure(body, Mat("Sandstone", Color.white));
             BoxCollider solid = guardian.gameObject.AddComponent<BoxCollider>();
             solid.center = new Vector3(0f, .95f, 0f);
             solid.size = new Vector3(.6f, 1.9f, 1.2f);
         }
-        PalmTree(decor, new Vector3(-6.2f, 0f, -4.4f), .35f);
-        PalmTree(decor, new Vector3(6.2f, 0f, -4.4f), -.3f);
-        PalmTree(decor, new Vector3(-6.3f, 0f, 2.75f), .2f);
+
+        // Sand: streams falling from cracks in the roof onto cones in the corners,
+        // low drifts against the walls, and jars half buried in them.
+        Material sand = Mat("Sand", Color.white), falling = Unlit("Falling sand", new Color(.93f, .80f, .56f));
+        foreach (Vector3 spot in new[] { new Vector3(-6.2f, 0f, -4.3f), new Vector3(6.2f, 0f, -4.3f), new Vector3(-6.25f, 0f, 2.7f), new Vector3(4.6f, 0f, 2.55f) })
+        {
+            NoShadow(Pyr("Sand cone", decor, spot, new Vector3(1.3f, .62f, 1.3f), sand, 45f));
+            NoShadow(Pyr("Sand cone", decor, spot, new Vector3(1.05f, .66f, 1.05f), sand));
+            float roof = CourtWall + VaultStep * .5f;
+            NoShadow(Cylinder("Falling sand", decor, spot + Vector3.up * (roof * .5f + .3f), .05f, roof - .6f, falling, false));
+            NoShadow(Part(PrimitiveType.Sphere, decor, spot + Vector3.up * .64f, new Vector3(.22f, .12f, .22f), falling));
+        }
+        Vector3[] drifts =
+        {
+            new(-4.6f, 0f, -4.5f), new(4.4f, 0f, -4.5f), new(6.3f, 0f, 1.0f), new(-1.9f, 0f, -4.6f), new(2.2f, 0f, 1.2f),
+            new(-4.4f, 0f, 2.6f), new(1.9f, 0f, -4.6f), new(-6.4f, 0f, -.9f), new(5.0f, 0f, -4.0f)
+        };
+        for (int i = 0; i < drifts.Length; i++)
+            NoShadow(Part(PrimitiveType.Sphere, decor, drifts[i], new Vector3(2.0f + .5f * Hash(i, 3), .22f + .1f * Hash(i, 5), 1.3f + .5f * Hash(i, 7)), sand,
+                new Vector3(0f, 160f * Hash(i, 11), 0f)));
+        Material clay = Mat("Terracotta", Color.white);
+        foreach (Vector3 jar in new[] { new Vector3(-4.9f, .02f, -4.55f), new Vector3(4.2f, .0f, -4.6f), new Vector3(6.45f, .03f, 1.2f), new Vector3(-4.6f, .01f, 2.65f) })
+        {
+            Part(PrimitiveType.Sphere, decor, jar + Vector3.up * .12f, new Vector3(.36f, .40f, .36f), clay, new Vector3(18f, jar.x * 40f, 12f));
+            Part(PrimitiveType.Cylinder, decor, jar + new Vector3(.05f, .33f, .03f), new Vector3(.16f, .05f, .16f), clay, new Vector3(18f, jar.x * 40f, 12f));
+        }
     }
 
-    static void PalmTree(Transform parent, Vector3 foot, float lean)
-    {
-        Transform palm = new GameObject("Palm tree").transform;
-        palm.SetParent(parent, false);
-        palm.position = foot;
-        Material trunk = Mat("Palm trunk", Color.white), leaf = Mat("Palm leaf", Color.white);
-        Vector3 at = Vector3.zero;
-        for (int segment = 0; segment < 7; segment++)
-        {
-            Vector3 next = at + new Vector3(lean * .12f * segment, .5f, 0f);
-            Limb(palm, at, next, .26f - .015f * segment, trunk);
-            at = next;
-        }
-        for (int frond = 0; frond < 9; frond++)
-        {
-            float angle = frond * Mathf.PI * 2f / 9f + lean;
-            Vector3 outward = new(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-            Vector3 elbow = at + outward * .75f + Vector3.up * .28f;
-            Limb(palm, at, elbow, .2f, leaf, .18f);
-            Limb(palm, elbow, elbow + outward * .7f + Vector3.down * .45f, .17f, leaf, .18f);
-        }
-        Part(PrimitiveType.Sphere, palm, at + Vector3.down * .08f, Vector3.one * .3f, trunk);
-        BoxCollider solid = palm.gameObject.AddComponent<BoxCollider>();
-        solid.center = new Vector3(0f, 1.2f, 0f);
-        solid.size = new Vector3(.3f, 2.4f, .3f);
-    }
-
-    static void BuildDesertLight()
+    // No sun in here: a soft warm fill, the shaft from the sky slot on the
+    // sphinx, and torches along the walls.
+    static void BuildChamberLight()
     {
         Transform lighting = Group("Lighting");
-        Light sun = new GameObject("Desert sun").AddComponent<Light>();
-        sun.transform.SetParent(lighting, false);
-        sun.type = LightType.Directional;
-        sun.color = new Color(1f, .93f, .78f);
-        sun.intensity = 1.35f;
-        sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = .7f;
-        sun.transform.rotation = Quaternion.Euler(52f, 18f, 0f);
+        Light fill = new GameObject("Chamber fill").AddComponent<Light>();
+        fill.transform.SetParent(lighting, false);
+        fill.type = LightType.Directional;
+        fill.color = new Color(1f, .86f, .64f);
+        fill.intensity = .75f;
+        fill.shadows = LightShadows.None;
+        fill.transform.rotation = Quaternion.Euler(58f, 14f, 0f);
+
+        Light shaft = new GameObject("Sky shaft").AddComponent<Light>();
+        shaft.transform.SetParent(lighting, false);
+        shaft.transform.SetPositionAndRotation(new Vector3(0f, 7.6f, -.3f), Quaternion.Euler(90f, 0f, 0f));
+        shaft.type = LightType.Spot;
+        shaft.color = new Color(1f, .95f, .80f);
+        shaft.intensity = 60f;
+        shaft.range = 10f;
+        shaft.spotAngle = 52f;
+        shaft.innerSpotAngle = 30f;
+        shaft.shadows = LightShadows.Soft;
+
+        Material gold = Mat("Gold", Color.white);
+        (Vector3 at, Vector3 into)[] torches =
+        {
+            (new Vector3(-6.85f, 3.3f, -2.2f), Vector3.right), (new Vector3(-6.85f, 3.3f, .35f), Vector3.right), (new Vector3(-6.85f, 3.3f, 3.0f), Vector3.right),
+            (new Vector3(6.85f, 3.3f, -2.2f), Vector3.left), (new Vector3(6.85f, 3.3f, .35f), Vector3.left), (new Vector3(6.85f, 3.3f, 3.0f), Vector3.left),
+            (new Vector3(-2.95f, 3.3f, -4.95f), Vector3.forward), (new Vector3(2.95f, 3.3f, -4.95f), Vector3.forward)
+        };
+        foreach (var torch in torches)
+        {
+            Vector3 head = torch.at + torch.into * .22f;
+            Limb(lighting, torch.at + Vector3.down * .3f, head, .05f, gold);
+            Part(PrimitiveType.Sphere, lighting, head + Vector3.up * .04f, new Vector3(.16f, .10f, .16f), gold);
+            Part(PrimitiveType.Sphere, lighting, head + Vector3.up * .17f, new Vector3(.13f, .24f, .13f), Unlit("Flame", new Color(1f, .55f, .12f)));
+            Light glow = new GameObject("Torch glow").AddComponent<Light>();
+            glow.transform.SetParent(lighting, false);
+            glow.transform.position = head + torch.into * .25f + Vector3.up * .15f;
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, .64f, .28f);
+            glow.intensity = 5f;
+            glow.range = 6f;
+            glow.shadows = LightShadows.None;
+        }
     }
 
     // --------------------------------------------------------------- relics
@@ -692,23 +710,80 @@ public static partial class MuseumLevelBuilder
             case "bastet": Place("Bastet Idol", 2000, 30f, 2.6f, surface, v => Miniature(v, BastetFigure, basalt, .40f)); break;
             case "capstone": Place("Golden Capstone", 1900, 28f, 2.6f, surface, Capstone); break;
             case "mask": Place("Golden Pharaoh Mask", 1800, 22f, 1.6f, surface, Mask); break;
-            case "diamond": Place("Nile Diamond", 1800, 16f, 1f, surface, v => { Cushion(v); PrefabVisual(v, "Assets/Art/HiddenTreasures/Prefabs/Diamond.prefab", .11f, 0f, .05f, .14f); }); break;
+            case "diamond": Place("Lapis Heart Scarab", 1800, 16f, 1f, surface, HeartScarab); break;
             case "scarab": Place("Golden Scarab", 1500, 16f, 1f, surface, Scarab); break;
-            case "necklace": Place("Royal Necklace", 1400, 14f, 1f, surface, v => { Cushion(v); PrefabVisual(v, "Assets/Art/HiddenTreasures/Prefabs/RubyNecklace.prefab", .07f, 0f, .05f, .15f); }); break;
+            case "necklace": Place("Pharaoh's Broad Collar", 1400, 14f, 1f, surface, BroadCollar); break;
             case "eye": Place("Eye of Horus Amulet", 1300, 14f, 1f, surface, EyeAmulet); break;
             case "ankh": Place("Golden Ankh", 1200, 20f, 1.4f, surface, Ankh); break;
             case "mummy": Place("Cat Mummy", 1000, 20f, 1.6f, surface, CatMummy); break;
-            case "anubis": Place("Anubis Figurine", 900, 24f, 2f, surface, v => Miniature(v, AnubisFigure, basalt, .30f)); break;
+            case "anubis": Place("Sandstone Cat Figurine", 900, 24f, 2f, surface, v => Miniature(v, BastetFigure, Mat("Sandstone", Color.white), .30f)); break;
             case "ushabti": Place("Ushabti Figurine", 450, 18f, 1.2f, surface, Ushabti); break;
             case "urn": Place("Alabaster Urn", 450, 26f, 2f, surface, v => Urn(v, new Color(.93f, .89f, .78f))); break;
             case "obelisk": Place("Mini Obelisk", 400, 22f, 1.8f, surface, Obelisk); break;
             case "papyrus": Place("Papyrus Scroll", 350, 12f, 1f, surface, PapyrusScroll); break;
-            case "lantern": Place("Dig Lantern", 300, 26f, 1.8f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_TableLamp.prefab", .30f)); break;
+            case "lantern": Place("Alabaster Oil Lamp", 300, 26f, 1.8f, surface, OilLamp); break;
             case "pot": Place("Clay Pot", 150, 24f, 1.8f, surface, ClayPot); break;
-            case "mug": Place("Explorer's Mug", 90, 13f, 1f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_Mug.prefab", .11f)); break;
-            case "notebook": Place("Field Notebook", 90, 12f, 1.2f, surface, v => PrefabVisual(v, "Assets/Models/Tripo/Prefabs/Tripo_BookStack.prefab", .13f)); break;
+            case "mug": Place("Faience Cup", 90, 13f, 1f, surface, FaienceCup); break;
+            case "notebook": Place("Senet Board", 90, 12f, 1.2f, surface, SenetBoard); break;
             default: throw new ArgumentException("Unknown relic kind " + kind);
         }
+    }
+
+    // Winged heart scarab in lapis on a gold mount.
+    static void HeartScarab(Transform v)
+    {
+        Material gold = Mat("Gold", Color.white), lapis = Mat("Lapis", Color.white);
+        Part(PrimitiveType.Cube, v, new Vector3(0f, .02f, 0f), new Vector3(.22f, .04f, .16f), Mat("Basalt", Color.white));
+        Part(PrimitiveType.Cube, v, new Vector3(0f, .045f, 0f), new Vector3(.20f, .012f, .14f), gold);
+        Part(PrimitiveType.Sphere, v, new Vector3(0f, .085f, .01f), new Vector3(.10f, .07f, .14f), lapis);
+        Part(PrimitiveType.Sphere, v, new Vector3(0f, .082f, -.07f), new Vector3(.06f, .05f, .05f), lapis);
+        Part(PrimitiveType.Cube, v, new Vector3(0f, .118f, .01f), new Vector3(.006f, .006f, .12f), gold);
+        foreach (float side in new[] { -1f, 1f })
+            Part(PrimitiveType.Cube, v, new Vector3(side * .075f, .06f, .0f), new Vector3(.05f, .012f, .11f), Mat("Turquoise", Color.white), new Vector3(0f, side * 18f, 0f));
+    }
+
+    // Wesekh collar: bands of gold, turquoise and carnelian beads on a linen stand.
+    static void BroadCollar(Transform v)
+    {
+        Part(PrimitiveType.Cube, v, new Vector3(0f, .02f, 0f), new Vector3(.24f, .04f, .22f), Mat("Linen", Color.white));
+        string[] bands = { "Gold", "Turquoise", "Carnelian", "Gold", "Lapis", "Gold" };
+        for (int i = 0; i < bands.Length; i++)
+            Part(PrimitiveType.Cylinder, v, new Vector3(0f, .044f + .005f * i, .01f), new Vector3(.20f - .026f * i, .004f, .19f - .026f * i), Mat(bands[i], Color.white));
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .076f, .01f), new Vector3(.055f, .004f, .05f), Mat("Linen", Color.white));
+        Part(PrimitiveType.Sphere, v, new Vector3(0f, .06f, -.095f), new Vector3(.03f, .02f, .03f), Mat("Gold", Color.white));
+    }
+
+    // Shallow alabaster lamp with a floating wick.
+    static void OilLamp(Transform v)
+    {
+        Material alabaster = Mat("Alabaster", new Color(.93f, .89f, .78f), .6f);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .03f, 0f), new Vector3(.10f, .03f, .10f), alabaster);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .10f, 0f), new Vector3(.045f, .05f, .045f), alabaster);
+        Part(PrimitiveType.Sphere, v, new Vector3(0f, .19f, 0f), new Vector3(.22f, .12f, .22f), alabaster);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .235f, 0f), new Vector3(.17f, .006f, .17f), Mat("Gold", Color.white));
+        Part(PrimitiveType.Sphere, v, new Vector3(0f, .275f, 0f), new Vector3(.04f, .08f, .04f), Unlit("Flame", new Color(1f, .55f, .12f)));
+    }
+
+    // Blue-glazed lotus cup.
+    static void FaienceCup(Transform v)
+    {
+        Material glaze = Mat("Turquoise", Color.white);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .008f, 0f), new Vector3(.06f, .008f, .06f), glaze);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .03f, 0f), new Vector3(.025f, .02f, .025f), glaze);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .08f, 0f), new Vector3(.075f, .035f, .075f), glaze);
+        Part(PrimitiveType.Cylinder, v, new Vector3(0f, .112f, 0f), new Vector3(.085f, .005f, .085f), Mat("Lapis", Color.white));
+    }
+
+    // Senet: the board game buried with the pharaohs, pawns still on it.
+    static void SenetBoard(Transform v)
+    {
+        Part(PrimitiveType.Cube, v, new Vector3(0f, .03f, 0f), new Vector3(.34f, .06f, .12f), Mat("Walnut", Color.white));
+        Part(PrimitiveType.Cube, v, new Vector3(0f, .062f, 0f), new Vector3(.31f, .006f, .10f), Mat("Linen", Color.white));
+        for (int i = 1; i < 10; i++)
+            Part(PrimitiveType.Cube, v, new Vector3(-.155f + .031f * i, .066f, 0f), new Vector3(.003f, .002f, .10f), Mat("Walnut", Color.white));
+        for (int i = 0; i < 5; i++)
+            Part(PrimitiveType.Cylinder, v, new Vector3(-.14f + .062f * i, .085f, i % 2 == 0 ? .03f : -.03f), new Vector3(.02f, .02f, .02f),
+                Mat(i % 2 == 0 ? "Gold" : "Lapis", Color.white));
     }
 
     static void Capstone(Transform v)
@@ -800,27 +875,6 @@ public static partial class MuseumLevelBuilder
         Part(PrimitiveType.Cylinder, v, new Vector3(0f, .20f, 0f), new Vector3(.09f, .03f, .09f), clay);
         Part(PrimitiveType.Cylinder, v, new Vector3(0f, .235f, 0f), new Vector3(.12f, .008f, .12f), clay);
         Part(PrimitiveType.Cylinder, v, new Vector3(0f, .11f, 0f), new Vector3(.193f, .010f, .193f), Mat("Basalt", Color.white));
-    }
-
-    // Seated jackal god, ears up; faces local -z.
-    static void AnubisFigure(Transform t, Material m)
-    {
-        Material gold = Mat("Gold", Color.white);
-        Ball(t, new Vector3(0f, .22f, .22f), new Vector3(.34f, .42f, .46f), m);
-        Limb(t, new Vector3(0f, .30f, .15f), new Vector3(0f, .72f, -.12f), .28f, m);
-        Ball(t, new Vector3(0f, .72f, -.14f), new Vector3(.30f, .32f, .28f), m);
-        Limb(t, new Vector3(0f, .84f, -.14f), new Vector3(0f, 1.06f, -.20f), .15f, m);
-        Ball(t, new Vector3(0f, 1.12f, -.22f), new Vector3(.17f, .18f, .22f), m);
-        Limb(t, new Vector3(0f, 1.10f, -.30f), new Vector3(0f, 1.06f, -.48f), .085f, m);
-        foreach (float side in new[] { -1f, 1f })
-        {
-            Limb(t, new Vector3(side * .10f, .62f, -.20f), new Vector3(side * .10f, .07f, -.26f), .09f, m);
-            Ball(t, new Vector3(side * .10f, .05f, -.31f), new Vector3(.11f, .09f, .17f), m);
-            Limb(t, new Vector3(side * .07f, 1.20f, -.18f), new Vector3(side * .09f, 1.44f, -.16f), .065f, m, .5f);
-            Ball(t, new Vector3(side * .15f, .06f, .05f), new Vector3(.11f, .10f, .30f), m);
-        }
-        Part(PrimitiveType.Cylinder, t, new Vector3(0f, .93f, -.165f), new Vector3(.21f, .03f, .21f), gold, new Vector3(-15f, 0f, 0f));
-        Limb(t, new Vector3(0f, .10f, .42f), new Vector3(0f, .06f, .72f), .07f, m);
     }
 
     // Seated cat goddess with gold collar and earrings; faces local -z.
