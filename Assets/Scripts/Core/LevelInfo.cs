@@ -7,12 +7,14 @@ public sealed class LevelInfo : MonoBehaviour
 {
     public const string LivingRoomScene = "LivingRoom";
     public const string MuseumScene = "Museum";
+    public const string ForbiddenCityScene = "ForbiddenCity";
     public const string PyramidScene = "Pyramid";
 
     // Play order; winning one level offers the next and the last wraps round.
     public static readonly (string scene, string title)[] Levels =
     {
-        (LivingRoomScene, "LIVING ROOM"), (MuseumScene, "MUSEUM"), (PyramidScene, "PYRAMID")
+        (LivingRoomScene, "LIVING ROOM"), (MuseumScene, "MUSEUM"),
+        (ForbiddenCityScene, "FORBIDDEN CITY"), (PyramidScene, "PYRAMID")
     };
 
     public static bool IsLevelScene(string sceneName) => IndexOf(sceneName) >= 0;

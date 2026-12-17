@@ -159,6 +159,9 @@ public sealed partial class GameFlowUI
         GameSaveStore.ClearResume(); confirmingNew = false; menuSave = null;
         // The title screen owns a fresh scene; Resume is the only path that
         // applies a snapshot, so a new run starts with pristine props.
+        // On the first level the opening story plays before the run begins.
+        var levels = FindAnyObjectByType<LevelFlowUI>();
+        if (levels && levels.PlayIntro(() => { BeginGame(); GameSaveStore.Capture(); })) return;
         BeginGame();
         GameSaveStore.Capture();
     }

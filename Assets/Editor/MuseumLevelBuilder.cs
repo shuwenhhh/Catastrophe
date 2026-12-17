@@ -185,7 +185,7 @@ public static partial class MuseumLevelBuilder
         Tower(plinths, new Vector3(3.4f, 0f, 3.0f), -1f, new[] { "egg", "oldmaster", "vase" });
     }
 
-    static void Tower(Transform parent, Vector3 foot, float side, string[] prizes)
+    static void Tower(Transform parent, Vector3 foot, float side, string[] prizes, Action<string, Vector3> place = null)
     {
         Transform tower = new GameObject("Exhibit tower").transform;
         tower.SetParent(parent, false);
@@ -210,7 +210,7 @@ public static partial class MuseumLevelBuilder
             Vector3 toPost = new Vector3(foot.x - top.x, 0f, foot.z - top.z) * .5f;
             Box($"Tower bracket {i + 1}", tower, top + toPost + Vector3.down * .14f,
                 new Vector3(Mathf.Abs(toPost.x) * 2f + .08f, .1f, Mathf.Abs(toPost.z) * 2f + .08f), gold, false);
-            PlaceKind(prizes[i], top + prizeOffsets[i]);
+            (place ?? PlaceKind)(prizes[i], top + prizeOffsets[i]);
         }
     }
 

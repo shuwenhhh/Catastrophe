@@ -180,7 +180,8 @@ public sealed partial class GameFlowUI : MonoBehaviour
 
     private void OnGUI()
     {
-        if (State == ScreenState.Playing || State == ScreenState.TreasureVictory)
+        // The story reel and the world map own the screen while they are up.
+        if (State == ScreenState.Playing || State == ScreenState.TreasureVictory || LevelFlowUI.OverlayOpen)
             return;
 
         SetupStyles();

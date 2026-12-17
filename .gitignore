@@ -129,3 +129,6 @@ InitTestScene*.unity*
 
 # macOS Finder metadata
 .DS_Store
+
+# Full-size Gemini paintings for the story reel; the game uses the copies in Assets/Resources/Story.
+/Tools/story_source/
