@@ -102,10 +102,10 @@ MonoBehaviour:
   noise: 22.75
   fragile: 0
   minimumFallDistance: 0.2
-  toppledAngle: 65
   initialSettleTime: 1.25
   maximumSpeed: 2
   lockPhysicsUntilFirstPush: 1
+  nudgeDistance: 0.15
 --- !u!114 &5749770988142658814
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170,6 +170,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -2269739463115173184, guid: a710f6b023ef24e46bcb6fe2995e0dc4, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2859495183912280275, guid: 6492fb3259704471a9411237e3755599, type: 3}
     - target: {fileID: 919132149155446097, guid: a710f6b023ef24e46bcb6fe2995e0dc4, type: 3}
       propertyPath: m_Name
       value: Mesh

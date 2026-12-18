@@ -22067,7 +22067,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: -3249028041068299109, guid: 32c474c139c324f6987aedf0c3b9c9da, type: 3}
+  m_Mesh: {fileID: -3249028041068299109, guid: 8a539eea37898486da4265e45eaa2afb, type: 3}
 --- !u!1 &1511492457
 GameObject:
   m_ObjectHideFlags: 0

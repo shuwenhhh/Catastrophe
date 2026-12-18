@@ -7495,6 +7495,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Window green plant
       objectReference: {fileID: 0}
+    - target: {fileID: 3907911833264479132, guid: 0d8f25f7187434c8a8ef5d980262ca12, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2859495183912280275, guid: 6492fb3259704471a9411237e3755599, type: 3}
     - target: {fileID: 6218714223887041089, guid: 0d8f25f7187434c8a8ef5d980262ca12, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.842316

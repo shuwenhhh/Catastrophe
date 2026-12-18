@@ -102,6 +102,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7444093206059791162, guid: f708a83ae25484bd6adb2d14ae349353, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -1723705228478597088, guid: 9ee886bb2eb2147f0ac5f162cd7fa677, type: 3}
     - target: {fileID: -431479675183069289, guid: f708a83ae25484bd6adb2d14ae349353, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
